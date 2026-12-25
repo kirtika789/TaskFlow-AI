@@ -1,0 +1,19 @@
+const variants = {
+  primary: 'bg-brand text-white hover:bg-brand-strong',
+  secondary: 'border border-line bg-surface text-ink hover:bg-canvas',
+};
+
+export default function Button({
+  as: Tag = 'button',
+  variant = 'primary',
+  className = '',
+  ...props
+}) {
+  return (
+    <Tag
+      {...(Tag === 'button' && { type: 'button' })}
+      className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${className}`}
+      {...props}
+    />
+  );
+}

@@ -1,0 +1,47 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans:
+    'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+
+  --color-canvas: #f5f7f6;
+  --color-surface: #ffffff;
+  --color-line: #dfe5e2;
+  --color-ink: #14211d;
+  --color-muted: #5a6b65;
+
+  --color-sidebar: #12211d;
+  --color-sidebar-raised: #1e332d;
+  --color-sidebar-text: #b4c4be;
+
+  --color-brand: #0f766e;
+  --color-brand-strong: #115e59;
+  --color-brand-soft: #dcf2ee;
+
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-danger: #b91c1c;
+
+  --shadow-card: 0 1px 2px rgb(20 33 29 / 0.05), 0 1px 3px rgb(20 33 29 / 0.04);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
