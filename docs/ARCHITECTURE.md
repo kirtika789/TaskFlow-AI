@@ -16,19 +16,29 @@ One npm-workspaces repository: `client/` (React), `server/` (Express and Prisma)
 
 1. The browser calls `/api/...` on its own origin. Vite proxies this in development; the frontend host will rewrite it in production _(planned)_.
 2. Express applies security headers, CORS, JSON parsing and rate limiting.
-3. Routes validate input with Zod, check permissions, then use Prisma _(planned, phase 2 onward)_.
+3. Middleware checks the session and team membership, routes validate input with Zod, and services apply role rules and use Prisma.
 4. Success returns `{ "data": ... }`. Failure returns `{ "error": { code, message, details? } }` from one central handler, which never exposes internal errors.
 
 ## Key decisions
 
 | Decision                                    | Reason                                                                                                         |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| JWT in an httpOnly cookie _(planned)_       | JavaScript cannot read it. The same-origin rewrite keeps it a first-party cookie even though the hosts differ. |
+| JWT in an httpOnly cookie                   | JavaScript cannot read it. The same-origin rewrite keeps it a first-party cookie even though the hosts differ. |
 | `User.tokenVersion`                         | Lets the server revoke issued tokens, for example after a password change.                                     |
 | Short-lived socket token _(planned)_        | Sockets connect directly to the API host, where the cookie is not sent.                                        |
 | Redis is optional                           | The client fails fast and reconnects in the background. PostgreSQL holds all durable data.                     |
 | Scheduled job instead of BullMQ _(planned)_ | BullMQ's background polling would consume a free Redis quota. Reminders need only a periodic scan.             |
 | Prisma pinned to 7.10.1                     | When chosen, `prisma` 8 had no matching stable `@prisma/client` 8.                                             |
+
+## Security
+
+- Role rules live in `server/src/lib/permissions.js`. The frontend copy only hides controls.
+- Passwords use bcrypt with cost 12. Unknown accounts take the same path, so timing does not reveal them.
+- Each request reloads the user and compares `tokenVersion`, so a password change ends other sessions immediately.
+- SameSite=Lax cookies plus an Origin check protect against cross-site requests.
+- Invitation tokens are 256-bit random values stored as SHA-256 hashes. They sit after `#` in the link and in request bodies, so they stay out of server logs.
+
+**Known limits:** email addresses are not verified, so an invitation relies on the link staying private. Signing out clears the cookie but does not revoke a copied token.
 
 ## Data model
 

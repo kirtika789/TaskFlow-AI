@@ -2,14 +2,14 @@
 
 An AI-powered project management platform for individuals and teams: plan projects, organise work on a Kanban board, and turn an idea into reviewable tasks.
 
-> **Status: in development.** Phase 1 of 7 (foundation) is in place. See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) for exactly what works today.
+> **Status: in development.** Phases 1 and 2 of 7 (foundation, accounts and teams) are in place. See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) for exactly what works today.
 
 ## Features
 
 | Feature                                                                            | Status    |
 | ---------------------------------------------------------------------------------- | --------- |
 | Responsive app layout, API foundation, database schema, Redis-backed rate limiting | Available |
-| Accounts, teams, roles and invitations                                             | Phase 2   |
+| Accounts, teams, roles and invitations                                             | Available |
 | Projects and drag-and-drop Kanban board                                            | Phase 3   |
 | AI task breakdown with review and approval                                         | Phase 4   |
 | Live updates, notifications and deadline reminders                                 | Phase 5   |
@@ -19,7 +19,7 @@ An AI-powered project management platform for individuals and teams: plan projec
 ## Technology
 
 - **Frontend:** React, Vite, Tailwind CSS, React Router, Axios, Lucide
-- **Backend:** Node.js, Express, Zod
+- **Backend:** Node.js, Express, Zod, JWT, bcrypt
 - **Data:** PostgreSQL with Prisma, Redis with ioredis
 - **Quality:** Vitest, Supertest, ESLint, Prettier
 
