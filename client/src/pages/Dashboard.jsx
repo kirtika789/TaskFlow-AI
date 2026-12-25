@@ -1,9 +1,15 @@
 import { ArrowRight, Database, RefreshCw, Server, Zap } from 'lucide-react';
 import { Link } from 'react-router';
+import { fetchTeams } from '../api/teams.js';
 import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
+import RoleBadge from '../components/ui/RoleBadge.jsx';
+import { LoadError, Loading } from '../components/ui/States.jsx';
+import { useAsync } from '../hooks/useAsync.js';
+import { useAuth } from '../hooks/useAuth.js';
 import { useHealth } from '../hooks/useHealth.js';
+import { plural } from '../lib/format.js';
 import { navigation } from '../navigation.js';
 
 const services = [
@@ -46,7 +52,42 @@ function ServiceCard({ service, state }) {
   );
 }
 
+function YourTeams() {
+  const { loading, data: teams, error, reload } = useAsync(fetchTeams);
+  if (loading) return <Loading className="py-6" />;
+  if (error) return <LoadError message={error} onRetry={reload} />;
+  if (teams.length === 0) {
+    return (
+      <Card className="flex flex-wrap items-center justify-between gap-4 p-5">
+        <p className="text-sm text-muted">
+          You are not in a team yet. Create one to start planning projects.
+        </p>
+        <Button as={Link} to="/teams">
+          Go to teams
+        </Button>
+      </Card>
+    );
+  }
+  return (
+    <Card as="ul" className="divide-y divide-line overflow-hidden">
+      {teams.map((team) => (
+        <li key={team.id}>
+          <Link
+            to={`/teams/${team.id}`}
+            className="flex items-center gap-4 px-5 py-4 text-sm transition-colors hover:bg-canvas focus-visible:-outline-offset-2"
+          >
+            <span className="min-w-0 flex-1 truncate font-medium">{team.name}</span>
+            <span className="text-muted">{plural(team.memberCount, 'member')}</span>
+            <RoleBadge role={team.role} />
+          </Link>
+        </li>
+      ))}
+    </Card>
+  );
+}
+
 export default function Dashboard() {
+  const { user } = useAuth();
   const status = useHealth();
   const upcoming = navigation
     .filter((item) => item.phase)
@@ -55,8 +96,8 @@ export default function Dashboard() {
   return (
     <>
       <PageHeader
-        title="Dashboard"
-        description="Project statistics will appear here once accounts and projects are in place."
+        title={`Hello, ${user.name}`}
+        description="Project statistics will appear here once projects are in place."
         actions={
           <Button variant="secondary" onClick={status.refresh} disabled={status.loading}>
             <RefreshCw
@@ -67,6 +108,13 @@ export default function Dashboard() {
           </Button>
         }
       />
+
+      <section aria-labelledby="teams-heading" className="mb-8">
+        <h2 id="teams-heading" className="mb-3 font-semibold">
+          Your teams
+        </h2>
+        <YourTeams />
+      </section>
 
       <section aria-labelledby="status-heading">
         <h2 id="status-heading" className="mb-3 font-semibold">

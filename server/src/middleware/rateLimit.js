@@ -4,8 +4,9 @@ import { redis } from '../lib/redis.js';
 
 const RETRY_REDIS_AFTER_MS = 30_000;
 
-function buildLimiter({ name, windowMs, limit, store }) {
+function buildLimiter({ name, windowMs, limit, store, options }) {
   return rateLimit({
+    ...options,
     windowMs,
     limit,
     store,
@@ -25,8 +26,8 @@ function buildLimiter({ name, windowMs, limit, store }) {
  * Counts in Redis, so limits hold across instances and restarts. While Redis is down it
  * counts in process memory instead: requests are still limited, never blocked or unlimited.
  */
-export function createLimiter({ name, windowMs, limit }) {
-  const memoryLimiter = buildLimiter({ name, windowMs, limit });
+export function createLimiter({ name, windowMs, limit, ...options }) {
+  const memoryLimiter = buildLimiter({ name, windowMs, limit, options });
   if (!redis) return memoryLimiter;
 
   let redisLimiter;
@@ -41,6 +42,7 @@ export function createLimiter({ name, windowMs, limit }) {
       name,
       windowMs,
       limit,
+      options,
       store: new RedisStore({
         prefix: `rl:${name}:`,
         sendCommand: (command, ...args) => redis.call(command, ...args),

@@ -2,10 +2,27 @@ import axios from 'axios';
 
 export const api = axios.create({ baseURL: '/api', withCredentials: true, timeout: 15_000 });
 
+let handleSessionEnd = () => {};
+export const onSessionEnd = (handler) => {
+  handleSessionEnd = handler;
+};
+
+api.interceptors.response.use(undefined, (error) => {
+  // A 401 from login means wrong credentials; anywhere else the session has ended.
+  if (error.response?.status === 401 && error.config.url !== '/auth/login') handleSessionEnd();
+  return Promise.reject(error);
+});
+
 /** Turns any request failure into a message that can be shown to the user. */
 export function getErrorMessage(error) {
   const message = error.response?.data?.error?.message;
   if (message) return message;
   if (error.code === 'ECONNABORTED') return 'The server took too long to respond.';
   return 'The server could not be reached. Check that the API is running.';
+}
+
+/** Validation messages from the API, keyed by field name. */
+export function getFieldErrors(error) {
+  const details = error.response?.data?.error?.details ?? [];
+  return Object.fromEntries(details.filter((item) => item.field).map((d) => [d.field, d.message]));
 }

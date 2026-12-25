@@ -2,13 +2,16 @@ import { Menu } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { navigation } from '../../navigation.js';
+import UserMenu from './UserMenu.jsx';
 import { DesktopSidebar, MobileSidebar } from './Sidebar.jsx';
 
 export default function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const { pathname } = useLocation();
-  const current = navigation.find((item) => item.path === pathname);
+  const current = navigation.find(
+    ({ path }) => pathname === path || (path !== '/' && pathname.startsWith(`${path}/`)),
+  );
 
   return (
     <div className="flex min-h-dvh">
@@ -33,6 +36,9 @@ export default function AppLayout() {
           <p className="truncate text-sm font-medium text-muted">
             {current?.label ?? 'TaskFlow AI'}
           </p>
+          <div className="ml-auto flex items-center">
+            <UserMenu />
+          </div>
         </header>
         <main id="main" tabIndex={-1} className="flex-1 px-4 py-6 outline-none sm:px-6 lg:p-8">
           <div className="mx-auto max-w-6xl">

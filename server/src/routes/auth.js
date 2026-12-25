@@ -1,0 +1,119 @@
+import { createHash } from 'node:crypto';
+import { Router } from 'express';
+import { ipKeyGenerator } from 'express-rate-limit';
+import { z } from 'zod';
+import { env } from '../config/env.js';
+import { AppError, conflict, unauthorized } from '../lib/errors.js';
+import { hashPassword, newPasswordSchema, verifyPassword } from '../lib/passwords.js';
+import { prisma } from '../lib/prisma.js';
+import { endSession, startSession } from '../lib/session.js';
+import { emailSchema, parseBody, requiredText } from '../lib/validate.js';
+import { requireAuth } from '../middleware/auth.js';
+import { createLimiter } from '../middleware/rateLimit.js';
+
+const FIFTEEN_MINUTES = 15 * 60_000;
+export const AVATAR_COLORS = ['teal', 'sky', 'violet', 'rose', 'amber', 'slate'];
+
+const currentPassword = z.string({ error: 'Enter your password' }).min(1, 'Enter your password');
+
+const registerSchema = z.object({
+  name: requiredText('Name', 100),
+  email: emailSchema,
+  password: newPasswordSchema,
+});
+const loginSchema = z.object({ email: emailSchema, password: currentPassword });
+const profileSchema = z
+  .object({ name: requiredText('Name', 100), avatar: z.enum(AVATAR_COLORS) })
+  .partial()
+  .refine((value) => Object.keys(value).length > 0, 'Nothing to update');
+const passwordSchema = z.object({ currentPassword, newPassword: newPasswordSchema });
+
+const accountLimiter = createLimiter({
+  name: 'account',
+  windowMs: FIFTEEN_MINUTES,
+  limit: env.NODE_ENV === 'test' ? 10_000 : 50,
+});
+
+/** Slows password guessing. Keyed by address and account, so nobody can lock out others. */
+const guessLimiter = createLimiter({
+  name: 'guess',
+  windowMs: FIFTEEN_MINUTES,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => {
+    const account =
+      req.user?.id ??
+      String(req.body?.email ?? '')
+        .trim()
+        .toLowerCase();
+    const digest = createHash('sha256').update(account).digest('hex').slice(0, 32);
+    return `${ipKeyGenerator(req.ip)}:${digest}`;
+  },
+});
+
+const toProfile = ({ id, name, email, avatar, createdAt }) => ({
+  id,
+  name,
+  email,
+  avatar,
+  createdAt,
+});
+
+export const authRouter = Router();
+
+authRouter.post('/register', accountLimiter, async (req, res) => {
+  const { name, email, password } = parseBody(registerSchema, req);
+  const passwordHash = await hashPassword(password);
+  let user;
+  try {
+    user = await prisma.user.create({ data: { name, email, passwordHash } });
+  } catch (error) {
+    if (error.code === 'P2002') throw conflict('An account with this email already exists');
+    throw error;
+  }
+  startSession(res, user);
+  res.status(201).json({ data: { user: toProfile(user) } });
+});
+
+authRouter.post('/login', accountLimiter, guessLimiter, async (req, res) => {
+  const { email, password } = parseBody(loginSchema, req);
+  const user = await prisma.user.findUnique({ where: { email } });
+  if (!(await verifyPassword(password, user?.passwordHash))) {
+    throw unauthorized('Incorrect email or password');
+  }
+  startSession(res, user);
+  res.json({ data: { user: toProfile(user) } });
+});
+
+authRouter.post('/logout', (_req, res) => {
+  endSession(res);
+  res.status(204).end();
+});
+
+authRouter.get('/me', requireAuth, (req, res) => {
+  res.json({ data: { user: toProfile(req.user) } });
+});
+
+authRouter.patch('/me', requireAuth, async (req, res) => {
+  const data = parseBody(profileSchema, req);
+  const user = await prisma.user.update({ where: { id: req.user.id }, data });
+  res.json({ data: { user: toProfile(user) } });
+});
+
+/** Signs out every other device by raising tokenVersion, then renews this session. */
+authRouter.put('/me/password', requireAuth, guessLimiter, async (req, res) => {
+  const input = parseBody(passwordSchema, req);
+  if (!(await verifyPassword(input.currentPassword, req.user.passwordHash))) {
+    // Not a 401: the session itself is still valid.
+    throw new AppError(400, 'VALIDATION_ERROR', 'Some fields are invalid', [
+      { field: 'currentPassword', message: 'Your current password is incorrect' },
+    ]);
+  }
+  const passwordHash = await hashPassword(input.newPassword);
+  const user = await prisma.user.update({
+    where: { id: req.user.id },
+    data: { passwordHash, tokenVersion: { increment: 1 } },
+  });
+  startSession(res, user);
+  res.json({ data: { user: toProfile(user) } });
+});

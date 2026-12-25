@@ -4,8 +4,12 @@ import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { originCheck } from './middleware/originCheck.js';
 import { createLimiter } from './middleware/rateLimit.js';
+import { authRouter } from './routes/auth.js';
 import { healthRouter } from './routes/health.js';
+import { invitationsRouter } from './routes/invitations.js';
+import { teamsRouter } from './routes/teams.js';
 
 export function createApp() {
   const app = express();
@@ -20,7 +24,12 @@ export function createApp() {
 
   // Before the limiter, so uptime checks are never throttled.
   app.use('/api/health', healthRouter);
-  app.use('/api', createLimiter({ name: 'api', windowMs: 60_000, limit: 300 }));
+  // Test suites send far more requests per minute than a person does.
+  const limit = env.NODE_ENV === 'test' ? 10_000 : 300;
+  app.use('/api', createLimiter({ name: 'api', windowMs: 60_000, limit }), originCheck);
+  app.use('/api/auth', authRouter);
+  app.use('/api/teams', teamsRouter);
+  app.use('/api/invitations', invitationsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

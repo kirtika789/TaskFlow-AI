@@ -16,3 +16,4 @@ export const forbidden = (message = 'You do not have permission to do that') =>
   new AppError(403, 'FORBIDDEN', message);
 export const notFound = (message = 'Not found') => new AppError(404, 'NOT_FOUND', message);
 export const conflict = (message) => new AppError(409, 'CONFLICT', message);
+export const gone = (message) => new AppError(410, 'GONE', message);

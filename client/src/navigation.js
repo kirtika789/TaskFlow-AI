@@ -27,13 +27,7 @@ export const navigation = [
     phase: 3,
     summary: 'Everything assigned to you across projects, with search, filters and sorting.',
   },
-  {
-    path: '/teams',
-    label: 'Teams',
-    icon: Users,
-    phase: 2,
-    summary: 'Create teams, invite people with a secure link, and manage their roles.',
-  },
+  { path: '/teams', label: 'Teams', icon: Users },
   {
     path: '/calendar',
     label: 'Calendar',
@@ -62,11 +56,5 @@ export const navigation = [
     phase: 5,
     summary: 'Assignments, comments and deadline reminders, updated live.',
   },
-  {
-    path: '/settings',
-    label: 'Settings',
-    icon: Settings,
-    phase: 2,
-    summary: 'Your profile and account details.',
-  },
+  { path: '/settings', label: 'Settings', icon: Settings },
 ];
