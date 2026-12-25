@@ -1,6 +1,6 @@
 # Project progress
 
-Read this first in every session, then check `git status` and open only the files needed for the next task. Last updated: 25 December 2026.
+Read this first in every session, then check `git status` and open only the files needed for the next task. Last updated: 26 December 2026.
 
 ## A. Overview
 
@@ -75,8 +75,8 @@ Phase 4 needs a Gemini API key.
 
 - **Branch:** `main`. Run `git log -1` for the latest commit
 - **Commit identity:** Kirtika
-- **Remote:** none yet. The repository URL is needed from the owner
-- **Last push:** never
+- **Remote:** `origin`, https://github.com/kirtika789/TaskFlow-AI (private)
+- **Last push:** 26 December 2026. Run `git status -sb` to see unpushed commits
 
 ## H. Deployment
 
