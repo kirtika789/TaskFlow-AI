@@ -88,3 +88,49 @@ People can only manage, assign and invite to roles below their own. The owner mu
 | `POST /api/invitations/accept`  | Signed in with the invited email | `token` |
 
 The token is returned only when the invitation is created. It works once and expires after 7 days (410 afterwards). Inviting the same email again replaces the earlier link.
+
+## Projects
+
+Owners, admins and managers of the team can open and manage every project in it. Members can open only projects they are added to. A member whose project role is `LEAD` can manage that project. Anything a person cannot open returns 404.
+
+| Endpoint                                          | Allowed               | Body or query                                                                 |
+| ------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------- |
+| `POST /api/projects`                              | Owner, admin, manager | `teamId`, `name`, `description`, `status`, `priority`, `startDate`, `dueDate` |
+| `GET /api/projects`                               | Own projects          | `teamId`, `status`                                                            |
+| `GET /api/projects/:projectId`                    | Can open              |                                                                               |
+| `PATCH /api/projects/:projectId`                  | Can manage            | Any project field except `teamId`                                             |
+| `DELETE /api/projects/:projectId`                 | Owner, admin          |                                                                               |
+| `GET /api/projects/:projectId/members`            | Can open              |                                                                               |
+| `POST /api/projects/:projectId/members`           | Can manage            | `userId`, `role`                                                              |
+| `PATCH /api/projects/:projectId/members/:userId`  | Can manage            | `role`                                                                        |
+| `DELETE /api/projects/:projectId/members/:userId` | Can manage            |                                                                               |
+
+- Project status: `PLANNING`, `ACTIVE`, `ON_HOLD`, `COMPLETED`
+- Priority: `LOW`, `MEDIUM`, `HIGH`, `URGENT`
+- Project role: `LEAD`, `CONTRIBUTOR`
+- Dates are `YYYY-MM-DD`. The due date cannot be before the start date.
+- `progress` is the percentage of tasks that are done.
+
+## Tasks
+
+| Endpoint                                 | Allowed                 | Body or query                                                                                        |
+| ---------------------------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------- |
+| `GET /api/projects/:projectId/tasks`     | Can open                | `q`, `status`, `priority`, `assigneeId` (or `unassigned`), `sort`, `order`                           |
+| `POST /api/projects/:projectId/tasks`    | Can manage              | `title`, `description`, `status`, `priority`, `assigneeId`, `startDate`, `dueDate`, `estimatedHours` |
+| `GET /api/tasks`                         | Own tasks               | `q`, `status`, `priority`, `open`, `sort`, `order`, `page`, `pageSize`                               |
+| `GET /api/tasks/:taskId`                 | Can open                |                                                                                                      |
+| `PATCH /api/tasks/:taskId`               | Can manage, or assignee | Any task field; assignees only `status`, `description`, `estimatedHours`                             |
+| `POST /api/tasks/:taskId/move`           | Can manage, or assignee | `status`, `beforeId`                                                                                 |
+| `DELETE /api/tasks/:taskId`              | Can manage              |                                                                                                      |
+| `POST /api/tasks/:taskId/subtasks`       | Can manage, or assignee | `title`                                                                                              |
+| `PATCH /api/tasks/:taskId/subtasks/:id`  | Can manage, or assignee | `title`, `isCompleted`                                                                               |
+| `DELETE /api/tasks/:taskId/subtasks/:id` | Can manage, or assignee |                                                                                                      |
+| `GET /api/tasks/:taskId/comments`        | Can open                | `cursor`, `limit`                                                                                    |
+| `POST /api/tasks/:taskId/comments`       | Can open                | `content`                                                                                            |
+| `DELETE /api/tasks/:taskId/comments/:id` | Author, or can manage   |                                                                                                      |
+
+- Task status: `BACKLOG`, `TODO`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`
+- `sort`: `position` (project lists only), `dueDate` or `createdAt`. Tasks without a due date come last.
+- `beforeId` is the task the moved one should sit above. Leave it out to place the task last. A task that is no longer in that column returns 409.
+- Tasks can be assigned only to project members.
+- Comments are newest first. Pass `nextCursor` as `cursor` for older ones.

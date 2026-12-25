@@ -2,7 +2,7 @@
 
 An AI-powered project management platform for individuals and teams: plan projects, organise work on a Kanban board, and turn an idea into reviewable tasks.
 
-> **Status: in development.** Phases 1 and 2 of 7 (foundation, accounts and teams) are in place. See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) for exactly what works today.
+> **Status: in development.** Phases 1 to 3 of 7 (foundation, accounts and teams, projects and Kanban) are in place. See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) for exactly what works today.
 
 ## Features
 
@@ -10,7 +10,7 @@ An AI-powered project management platform for individuals and teams: plan projec
 | ---------------------------------------------------------------------------------- | --------- |
 | Responsive app layout, API foundation, database schema, Redis-backed rate limiting | Available |
 | Accounts, teams, roles and invitations                                             | Available |
-| Projects and drag-and-drop Kanban board                                            | Phase 3   |
+| Projects and drag-and-drop Kanban board                                            | Available |
 | AI task breakdown with review and approval                                         | Phase 4   |
 | Live updates, notifications and deadline reminders                                 | Phase 5   |
 | Analytics and due-date calendar                                                    | Phase 6   |
@@ -18,12 +18,12 @@ An AI-powered project management platform for individuals and teams: plan projec
 
 ## Technology
 
-- **Frontend:** React, Vite, Tailwind CSS, React Router, Axios, Lucide
+- **Frontend:** React, Vite, Tailwind CSS, React Router, Axios, dnd-kit, Lucide
 - **Backend:** Node.js, Express, Zod, JWT, bcrypt
 - **Data:** PostgreSQL with Prisma, Redis with ioredis
 - **Quality:** Vitest, Supertest, ESLint, Prettier
 
-Added in later phases: dnd-kit, Recharts, Socket.IO and the Google Gemini API.
+Added in later phases: Recharts, Socket.IO and the Google Gemini API.
 
 ## Run locally
 

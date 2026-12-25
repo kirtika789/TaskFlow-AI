@@ -17,3 +17,5 @@ export const forbidden = (message = 'You do not have permission to do that') =>
 export const notFound = (message = 'Not found') => new AppError(404, 'NOT_FOUND', message);
 export const conflict = (message) => new AppError(409, 'CONFLICT', message);
 export const gone = (message) => new AppError(410, 'GONE', message);
+export const invalidField = (field, message) =>
+  new AppError(400, 'VALIDATION_ERROR', 'Some fields are invalid', [{ field, message }]);

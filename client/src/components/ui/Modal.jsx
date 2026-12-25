@@ -2,7 +2,7 @@ import { X } from 'lucide-react';
 import { useEffect, useId, useRef } from 'react';
 
 /** Render only while open. The native dialog handles focus trapping and Escape. */
-export default function Modal({ title, onClose, children }) {
+export default function Modal({ title, onClose, wide = false, children }) {
   const ref = useRef(null);
   const titleId = useId();
 
@@ -15,7 +15,9 @@ export default function Modal({ title, onClose, children }) {
       ref={ref}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-surface p-6 text-ink shadow-xl backdrop:bg-ink/50"
+      className={`m-auto w-[calc(100%-2rem)] rounded-xl bg-surface p-6 text-ink shadow-xl backdrop:bg-ink/50 ${
+        wide ? 'max-w-3xl' : 'max-w-md'
+      }`}
     >
       <h2 id={titleId} className="pr-10 text-lg font-semibold">
         {title}

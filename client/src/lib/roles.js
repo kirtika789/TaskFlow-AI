@@ -12,3 +12,4 @@ export const canManageMembers = (role) => RANK[role] >= RANK.ADMIN;
 export const outranks = (actor, target) => RANK[actor] > RANK[target];
 export const rolesBelow = (role) =>
   ['MEMBER', 'MANAGER', 'ADMIN'].filter((candidate) => outranks(role, candidate));
+export const canCreateProjects = (role) => RANK[role] >= RANK.MANAGER;

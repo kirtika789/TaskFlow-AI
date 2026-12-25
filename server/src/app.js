@@ -9,6 +9,8 @@ import { createLimiter } from './middleware/rateLimit.js';
 import { authRouter } from './routes/auth.js';
 import { healthRouter } from './routes/health.js';
 import { invitationsRouter } from './routes/invitations.js';
+import { projectsRouter } from './routes/projects.js';
+import { tasksRouter } from './routes/tasks.js';
 import { teamsRouter } from './routes/teams.js';
 
 export function createApp() {
@@ -30,6 +32,8 @@ export function createApp() {
   app.use('/api/auth', authRouter);
   app.use('/api/teams', teamsRouter);
   app.use('/api/invitations', invitationsRouter);
+  app.use('/api/projects', projectsRouter);
+  app.use('/api/tasks', tasksRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

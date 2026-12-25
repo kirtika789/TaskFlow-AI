@@ -19,6 +19,11 @@ export function useAsync(load) {
     };
   }, [load, attempt]);
 
+  /** Shows a change immediately, before the server confirms it. */
+  const setData = useCallback(
+    (update) => setState((current) => ({ ...current, data: update(current.data) })),
+    [],
+  );
   const reload = useCallback(() => setAttempt((current) => current + 1), []);
-  return { ...state, reload };
+  return { ...state, reload, setData };
 }

@@ -6,8 +6,11 @@ import { navigation } from './navigation.js';
 import Dashboard from './pages/Dashboard.jsx';
 import Invite from './pages/Invite.jsx';
 import Login from './pages/Login.jsx';
+import MyTasks from './pages/MyTasks.jsx';
 import NotFound from './pages/NotFound.jsx';
 import Planned from './pages/Planned.jsx';
+import ProjectDetail from './pages/ProjectDetail.jsx';
+import Projects from './pages/Projects.jsx';
 import Register from './pages/Register.jsx';
 import Settings from './pages/Settings.jsx';
 import TeamDetail from './pages/TeamDetail.jsx';
@@ -26,6 +29,9 @@ export default function App() {
       <Route element={<RequireAuth />}>
         <Route element={<AppLayout />}>
           <Route index element={<Dashboard />} />
+          <Route path="/projects" element={<Projects />} />
+          <Route path="/projects/:projectId" element={<ProjectDetail />} />
+          <Route path="/tasks" element={<MyTasks />} />
           <Route path="/teams" element={<Teams />} />
           <Route path="/teams/:teamId" element={<TeamDetail />} />
           <Route path="/settings" element={<Settings />} />

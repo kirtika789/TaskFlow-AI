@@ -1,6 +1,10 @@
 import { ArrowRight, Database, RefreshCw, Server, Zap } from 'lucide-react';
 import { Link } from 'react-router';
+import { fetchProjects } from '../api/projects.js';
+import { fetchMyTasks } from '../api/tasks.js';
 import { fetchTeams } from '../api/teams.js';
+import TaskList from '../components/tasks/TaskList.jsx';
+import { ProgressBar, StatusBadge } from '../components/ui/Badges.jsx';
 import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
@@ -10,7 +14,10 @@ import { useAsync } from '../hooks/useAsync.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { useHealth } from '../hooks/useHealth.js';
 import { plural } from '../lib/format.js';
+import { PROJECT_STATUSES } from '../lib/work.js';
 import { navigation } from '../navigation.js';
+
+const fetchNextTasks = () => fetchMyTasks({ open: true, sort: 'dueDate', pageSize: 5 });
 
 const services = [
   { key: 'api', name: 'API', detail: 'Express server', icon: Server },
@@ -86,6 +93,73 @@ function YourTeams() {
   );
 }
 
+function Section({ title, link, children }) {
+  return (
+    <section className="mb-8">
+      <div className="mb-3 flex items-baseline justify-between gap-4">
+        <h2 className="font-semibold">{title}</h2>
+        {link && (
+          <Link to={link} className="text-sm font-medium text-brand hover:underline">
+            View all
+          </Link>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+function NextTasks() {
+  const { loading, data, error, reload } = useAsync(fetchNextTasks);
+  if (loading) return <Loading className="py-6" />;
+  if (error) return <LoadError message={error} onRetry={reload} />;
+  if (data.tasks.length === 0) {
+    return <Card className="p-5 text-sm text-muted">Nothing is assigned to you right now.</Card>;
+  }
+  return (
+    <TaskList
+      showProject
+      tasks={data.tasks}
+      renderTitle={(task) => (
+        <Link
+          to={`/projects/${task.projectId}?task=${task.id}`}
+          className="after:absolute after:inset-0"
+        >
+          {task.title}
+        </Link>
+      )}
+    />
+  );
+}
+
+function RecentProjects() {
+  const { loading, data: projects, error, reload } = useAsync(fetchProjects);
+  if (loading) return <Loading className="py-6" />;
+  if (error) return <LoadError message={error} onRetry={reload} />;
+  if (projects.length === 0) {
+    return <Card className="p-5 text-sm text-muted">You are not in any projects yet.</Card>;
+  }
+  return (
+    <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {projects.slice(0, 3).map((project) => (
+        <Card
+          as="li"
+          key={project.id}
+          className="relative space-y-3 p-5 transition-colors hover:border-brand/50"
+        >
+          <StatusBadge status={PROJECT_STATUSES[project.status]} />
+          <p className="font-medium break-words">
+            <Link to={`/projects/${project.id}`} className="after:absolute after:inset-0">
+              {project.name}
+            </Link>
+          </p>
+          <ProgressBar project={project} />
+        </Card>
+      ))}
+    </ul>
+  );
+}
+
 export default function Dashboard() {
   const { user } = useAuth();
   const status = useHealth();
@@ -97,8 +171,24 @@ export default function Dashboard() {
     <>
       <PageHeader
         title={`Hello, ${user.name}`}
-        description="Project statistics will appear here once projects are in place."
-        actions={
+        description="What needs your attention, and how your projects are going."
+      />
+
+      <Section title="Your next tasks" link="/tasks">
+        <NextTasks />
+      </Section>
+      <Section title="Recent projects" link="/projects">
+        <RecentProjects />
+      </Section>
+      <Section title="Your teams" link="/teams">
+        <YourTeams />
+      </Section>
+
+      <section aria-labelledby="status-heading">
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <h2 id="status-heading" className="font-semibold">
+            System status
+          </h2>
           <Button variant="secondary" onClick={status.refresh} disabled={status.loading}>
             <RefreshCw
               className={`size-4 ${status.loading ? 'animate-spin' : ''}`}
@@ -106,20 +196,7 @@ export default function Dashboard() {
             />
             Check again
           </Button>
-        }
-      />
-
-      <section aria-labelledby="teams-heading" className="mb-8">
-        <h2 id="teams-heading" className="mb-3 font-semibold">
-          Your teams
-        </h2>
-        <YourTeams />
-      </section>
-
-      <section aria-labelledby="status-heading">
-        <h2 id="status-heading" className="mb-3 font-semibold">
-          System status
-        </h2>
+        </div>
         <div aria-live="polite">
           {status.error && (
             <p className="mb-3 rounded-lg border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">

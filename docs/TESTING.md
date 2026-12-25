@@ -16,6 +16,23 @@ $env:DATABASE_URL = "<your TEST_DATABASE_URL>"; npm run db:deploy; Remove-Item E
 
 The shared rate-limit test is skipped when Redis is not running.
 
+## Results: phase 3 (26 December 2026)
+
+89 of 89 automated tests passed. A two-user browser run in Edge passed all 32 checks.
+
+| Area                  | Checked                                                                            | Method          |
+| --------------------- | ---------------------------------------------------------------------------------- | --------------- |
+| Access                | Create, open, edit and delete by role; projects hidden from people outside them    | Automated, Edge |
+| Assignees             | Can update progress, cannot change planning fields or other tasks                  | Automated, Edge |
+| Board order           | Moves within and between columns, 30 inserts in one gap, 6 simultaneous moves      | Automated       |
+| Drag and drop         | Mouse and keyboard moves survive a reload; a failed move is put back and explained | Edge            |
+| Dates                 | Invalid dates, due date before start date, partial updates                         | Automated, Edge |
+| Finding tasks         | Search, filters, sorting, paging                                                   | Automated, Edge |
+| Subtasks and comments | Permissions, paging, deletion                                                      | Automated, Edge |
+| Layout                | Project page and My Tasks at 375 px                                                | Edge            |
+
+These tests found two bugs, now fixed: keyboard moves skipped empty columns, and the project page scrolled sideways on phones.
+
 ## Results: phase 2 (25 December 2026)
 
 67 of 67 automated tests passed. A two-user browser run in Edge passed all 25 checks.
@@ -50,5 +67,6 @@ These tests found one bug, now fixed: managers could remove members.
 
 ## Not tested yet
 
-- Projects, tasks, AI, sockets and notifications: not built yet
+- AI, sockets and notifications: not built yet
+- Dragging by touch on a real phone or tablet
 - Browsers other than Edge, screen readers, and load

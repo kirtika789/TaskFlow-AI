@@ -2,19 +2,14 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { ASSIGNABLE_ROLES } from '../lib/permissions.js';
 import { prisma } from '../lib/prisma.js';
-import { emailSchema, parseBody, parseId, requiredText } from '../lib/validate.js';
+import { emailSchema, optionalText, parseBody, parseId, requiredText } from '../lib/validate.js';
 import { loadMembership, requireAuth, requireCapability } from '../middleware/auth.js';
 import * as invitations from '../services/invitations.js';
 import * as teams from '../services/teams.js';
 
 const teamSchema = z.object({
   name: requiredText('Team name', 100),
-  description: z
-    .string()
-    .trim()
-    .max(1000, 'Description must be 1000 characters or fewer')
-    .transform((value) => value || null)
-    .nullish(),
+  description: optionalText('Description', 1000),
 });
 const roleSchema = z.object({ role: z.enum(ASSIGNABLE_ROLES, 'Choose a valid role') });
 const inviteSchema = roleSchema.extend({ email: emailSchema });

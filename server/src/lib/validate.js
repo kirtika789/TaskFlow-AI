@@ -17,6 +17,15 @@ export const emailSchema = z
   .toLowerCase()
   .pipe(z.email('Enter a valid email address').max(254, 'That email address is too long'));
 
+/** Blank becomes null, so clearing a field and never filling it in are stored alike. */
+export const optionalText = (label, max) =>
+  z
+    .string()
+    .trim()
+    .max(max, `${label} must be ${max} characters or fewer`)
+    .transform((value) => value || null)
+    .nullish();
+
 export const requiredText = (label, max) =>
   z
     .string({ error: `${label} is required` })

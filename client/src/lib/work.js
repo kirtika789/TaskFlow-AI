@@ -1,0 +1,60 @@
+/** Labels and colours shared by every project and task view. */
+export const PROJECT_STATUSES = {
+  PLANNING: { label: 'Planning', dot: 'bg-sky-600' },
+  ACTIVE: { label: 'Active', dot: 'bg-brand' },
+  ON_HOLD: { label: 'On hold', dot: 'bg-amber-500' },
+  COMPLETED: { label: 'Completed', dot: 'bg-success' },
+};
+
+export const TASK_STATUSES = {
+  BACKLOG: { label: 'Backlog', dot: 'bg-slate-400' },
+  TODO: { label: 'To do', dot: 'bg-sky-600' },
+  IN_PROGRESS: { label: 'In progress', dot: 'bg-amber-500' },
+  IN_REVIEW: { label: 'In review', dot: 'bg-violet-600' },
+  DONE: { label: 'Done', dot: 'bg-success' },
+};
+
+export const PRIORITIES = {
+  LOW: { label: 'Low', tone: 'text-muted' },
+  MEDIUM: { label: 'Medium', tone: 'text-sky-700' },
+  HIGH: { label: 'High', tone: 'text-warning' },
+  URGENT: { label: 'Urgent', tone: 'text-danger' },
+};
+
+export const NO_FILTERS = { q: '', status: '', priority: '', assigneeId: '' };
+
+export function matchesFilters(task, { q, status, priority, assigneeId }) {
+  const text = q.trim().toLowerCase();
+  return (
+    (!text || `${task.title}\n${task.description ?? ''}`.toLowerCase().includes(text)) &&
+    (!status || task.status === status) &&
+    (!priority || task.priority === priority) &&
+    (!assigneeId || (task.assigneeId ?? 'unassigned') === assigneeId)
+  );
+}
+
+const comparers = {
+  position: (a, b) => a.position - b.position,
+  // Tasks without a deadline go last.
+  dueDate: (a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'),
+  newest: (a, b) => b.createdAt.localeCompare(a.createdAt),
+  oldest: (a, b) => a.createdAt.localeCompare(b.createdAt),
+};
+export const sortTasks = (tasks, sort) => [...tasks].sort(comparers[sort]);
+
+export function isOverdue({ dueDate, status }) {
+  if (!dueDate || status === 'DONE' || status === 'COMPLETED') return false;
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
+  return dueDate < local.toISOString().slice(0, 10);
+}
+
+/** Form inputs hold strings; the API expects null for "not set" and a number for hours. */
+export function toPayload(values) {
+  const payload = { ...values };
+  for (const name of ['startDate', 'dueDate', 'assigneeId', 'estimatedHours']) {
+    if (payload[name] === '') payload[name] = null;
+  }
+  if (payload.estimatedHours) payload.estimatedHours = Number(payload.estimatedHours);
+  return payload;
+}

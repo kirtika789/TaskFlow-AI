@@ -7,7 +7,7 @@ Read this first in every session, then check `git status` and open only the file
 - **Project:** TaskFlow AI, an AI-powered project management platform
 - **Goal:** a functional, secure SaaS app for technical interviews and a portfolio
 - **Stack:** React, Vite, Tailwind CSS; Express, Prisma 7.10.1, PostgreSQL 18; Redis; later Socket.IO, Gemini, Recharts, dnd-kit
-- **Stage:** phase 2 of 7 complete. Next: phase 3, projects and Kanban
+- **Stage:** phase 3 of 7 complete. Next: phase 4, AI assistant
 
 ## B. Completed work
 
@@ -16,33 +16,37 @@ Read this first in every session, then check `git status` and open only the file
 - **Database:** 12 models in migration `20261225000000_init`, applied to `taskflow` and `taskflow_test`
 - **Authentication:** register, login, logout, profile, password change; JWT in an httpOnly cookie; guess limiting; origin check
 - **Teams:** create, edit, delete, transfer, leave; member roles; hashed one-time invitation links
-- **API:** health, auth, teams and invitations, listed in `docs/API_DOCUMENTATION.md`
-- **Frontend:** responsive layout, sign-in and sign-up, protected routes, dashboard with teams and status, teams, invitations, settings
-- **Tests:** 67 automated, in `server/tests/`
+- **Projects:** create, edit, delete, people, dates, status, priority, progress calculated from tasks
+- **Tasks:** create, edit, delete, assign, subtasks, comments, search, filters, sorting, My Tasks
+- **Board:** drag with mouse, touch or keyboard; order and status saved in PostgreSQL
+- **Activity log:** written with every project and task change, not shown yet
+- **API:** all endpoints are listed in `docs/API_DOCUMENTATION.md`
+- **Frontend:** responsive layout, sign-in and sign-up, dashboard, projects, board and list views, task details, My Tasks, teams, invitations, settings
+- **Tests:** 89 automated, in `server/tests/`
 
-- **Dependencies added in phase 2:** bcrypt, jsonwebtoken
+- **Dependencies added:** bcrypt, jsonwebtoken (phase 2); @dnd-kit/core, @dnd-kit/sortable, @dnd-kit/utilities (phase 3)
 
-Key files: `server/src/lib/permissions.js` (role rules), `server/src/middleware/auth.js`, `server/src/services/`, `client/src/App.jsx`, `client/src/context/AuthContext.jsx`, `client/src/components/ui/`
+Key files: `server/src/lib/permissions.js` and `server/src/services/access.js` (who can do what), `server/src/services/tasks.js` (board order), `server/src/routes/schemas.js`, `client/src/pages/ProjectDetail.jsx`, `client/src/components/tasks/Board.jsx`, `client/src/lib/work.js`
 
 ## C. Current status
 
 - **Working:** everything in section B
 - **Partial:** Redis is used for rate limiting only. Caching and the Socket.IO adapter come in phases 5 and 6
-- **Not implemented:** projects, tasks, AI, live updates, notifications, analytics, calendar
+- **Not implemented:** AI, live updates, notifications, analytics, calendar. Other people's changes appear after a refresh until phase 5
 - **Limitations:** no password reset or email verification (both need email, planned for version 2). Signing out clears the cookie but does not revoke a copied token; changing the password does
 - **Known bugs:** none
 - **Testing:** see `docs/TESTING.md`
 
 ## D. Next tasks
 
-1. Project create, edit, delete, status, priority, dates and progress
-2. Project membership and access rules, built on `loadMembership` and `permissions.js`
-3. Task create, edit, delete, assign, subtasks and comments
-4. Kanban board with dnd-kit; every move is saved to PostgreSQL
-5. Search, filters and sorting; My Tasks page
-6. Permission tests for each role, and a browser test that a moved card survives a reload
+1. Gemini client on the backend, using `GEMINI_API_KEY` and `GEMINI_MODEL`, with structured JSON output
+2. Validate every response with Zod; handle invalid JSON, rate limits, timeouts and a missing key honestly
+3. Review screen: edit, approve or reject each suggestion
+4. Add only approved tasks, through `createTask` rules, in one transaction
+5. Save every attempt in `AIHistory` with its real status
+6. Tests with a fake Gemini, then one real call
 
-Phase 4 needs a Gemini API key.
+Phase 4 needs a Gemini API key in `server/.env` for the real call. Phase 5 can read `ActivityLog`.
 
 ## E. Technical decisions
 
@@ -53,6 +57,11 @@ Phase 4 needs a Gemini API key.
 - Outsiders get 404 for teams, members without permission get 403
 - `client/src/lib/roles.js` mirrors the server rules only to hide controls
 - General rate limits are raised when `NODE_ENV=test`; the password guess limit is not
+- Project access: owners, admins and managers manage every team project; members see only projects they are added to; a project Lead manages that project
+- Assignees may change only status, description, estimate and subtasks
+- Only project members can be assigned tasks
+- Board changes take a row lock on the project (`lockProject`), so simultaneous moves cannot collide
+- Dates are `YYYY-MM-DD` strings in the API
 - Redis must stay optional: every use needs a fallback
 - No BullMQ; reminders will use a scheduled job and `Notification.dedupeKey`
 - When a page is built, remove its `phase` in `client/src/navigation.js` and route it in `App.jsx`
@@ -76,7 +85,7 @@ Phase 4 needs a Gemini API key.
 - **Branch:** `main`. Run `git log -1` for the latest commit
 - **Commit identity:** Kirtika
 - **Remote:** `origin`, https://github.com/kirtika789/TaskFlow-AI (private)
-- **Last push:** 26 December 2026. Run `git status -sb` to see unpushed commits
+- **Last push:** pushed at the end of phase 3. Run `git status -sb` to see unpushed commits
 
 ## H. Deployment
 

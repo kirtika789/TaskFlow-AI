@@ -13,20 +13,8 @@ import {
 /** `phase` marks a page that is not built yet. Remove it when the real page is routed. */
 export const navigation = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
-  {
-    path: '/projects',
-    label: 'My Projects',
-    icon: FolderKanban,
-    phase: 3,
-    summary: 'Create projects, set deadlines and priorities, and follow progress on a board.',
-  },
-  {
-    path: '/tasks',
-    label: 'My Tasks',
-    icon: ListChecks,
-    phase: 3,
-    summary: 'Everything assigned to you across projects, with search, filters and sorting.',
-  },
+  { path: '/projects', label: 'My Projects', icon: FolderKanban },
+  { path: '/tasks', label: 'My Tasks', icon: ListChecks },
   { path: '/teams', label: 'Teams', icon: Users },
   {
     path: '/calendar',

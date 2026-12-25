@@ -57,7 +57,15 @@ Fields added to the original specification:
 | `Notification.dedupeKey` | A unique key that stops duplicate deadline reminders          |
 | `User.tokenVersion`      | Token revocation                                              |
 
-`Task.position` is fractional, so moving a card normally updates one row.
+## Board ordering
+
+`Task.position` is fractional. A moved card gets the midpoint between its new neighbours, so a move normally updates one row. When repeated inserts leave no room, the column is renumbered.
+
+Creating, editing and moving tasks takes a row lock on the project first. Simultaneous moves in one project run one after another, and other projects are unaffected. The browser moves the card immediately, then reloads the saved order, which also puts the card back if saving failed.
+
+## Access rules
+
+`server/src/services/access.js` is the only place that decides who can open or manage a project. List queries use the same rules as a database filter.
 
 ## Redis usage
 

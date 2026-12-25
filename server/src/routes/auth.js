@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { ipKeyGenerator } from 'express-rate-limit';
 import { z } from 'zod';
 import { env } from '../config/env.js';
-import { AppError, conflict, unauthorized } from '../lib/errors.js';
+import { conflict, invalidField, unauthorized } from '../lib/errors.js';
 import { hashPassword, newPasswordSchema, verifyPassword } from '../lib/passwords.js';
 import { prisma } from '../lib/prisma.js';
 import { endSession, startSession } from '../lib/session.js';
@@ -105,9 +105,7 @@ authRouter.put('/me/password', requireAuth, guessLimiter, async (req, res) => {
   const input = parseBody(passwordSchema, req);
   if (!(await verifyPassword(input.currentPassword, req.user.passwordHash))) {
     // Not a 401: the session itself is still valid.
-    throw new AppError(400, 'VALIDATION_ERROR', 'Some fields are invalid', [
-      { field: 'currentPassword', message: 'Your current password is incorrect' },
-    ]);
+    throw invalidField('currentPassword', 'Your current password is incorrect');
   }
   const passwordHash = await hashPassword(input.newPassword);
   const user = await prisma.user.update({

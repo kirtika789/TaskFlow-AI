@@ -1,0 +1,25 @@
+import { api } from './client.js';
+
+const pick = (key) => (response) => response.data.data[key];
+
+export const fetchProjectTasks = (projectId) =>
+  api.get(`/projects/${projectId}/tasks`).then(pick('tasks'));
+export const fetchMyTasks = (params) =>
+  api.get('/tasks', { params }).then((response) => response.data.data);
+export const createTask = (projectId, input) =>
+  api.post(`/projects/${projectId}/tasks`, input).then(pick('task'));
+export const fetchTask = (id) => api.get(`/tasks/${id}`).then(pick('task'));
+export const updateTask = (id, input) => api.patch(`/tasks/${id}`, input).then(pick('task'));
+export const moveTask = (id, input) => api.post(`/tasks/${id}/move`, input).then(pick('task'));
+export const deleteTask = (id) => api.delete(`/tasks/${id}`);
+
+export const createSubtask = (taskId, title) => api.post(`/tasks/${taskId}/subtasks`, { title });
+export const updateSubtask = (taskId, id, input) =>
+  api.patch(`/tasks/${taskId}/subtasks/${id}`, input);
+export const deleteSubtask = (taskId, id) => api.delete(`/tasks/${taskId}/subtasks/${id}`);
+
+export const fetchComments = (taskId, cursor) =>
+  api.get(`/tasks/${taskId}/comments`, { params: { cursor } }).then((r) => r.data.data);
+export const createComment = (taskId, content) =>
+  api.post(`/tasks/${taskId}/comments`, { content }).then(pick('comment'));
+export const deleteComment = (taskId, id) => api.delete(`/tasks/${taskId}/comments/${id}`);

@@ -6,7 +6,7 @@ import globals from 'globals';
 export default defineConfig([
   globalIgnores(['**/dist', '**/coverage']),
   js.configs.recommended,
-  { rules: { 'no-unused-vars': ['error', { argsIgnorePattern: '^_' }] } },
+  { rules: { 'no-unused-vars': ['error', { argsIgnorePattern: '^_', ignoreRestSiblings: true }] } },
   {
     files: ['client/src/**/*.{js,jsx}'],
     extends: [reactHooks.configs.flat.recommended],
