@@ -1,9 +1,12 @@
-import { assertDateOrder, fromDate, toDate } from '../lib/dates.js';
+import { assertDateOrder, formatDay, fromDate, toDate } from '../lib/dates.js';
+import { cached } from '../lib/cache.js';
 import { conflict, forbidden, invalidField, notFound } from '../lib/errors.js';
 import { can } from '../lib/permissions.js';
 import { prisma } from '../lib/prisma.js';
 import { describeAccess, visibleProjects, withMemberships } from './access.js';
+import { closeProject, revokeProjects } from '../realtime.js';
 import { recordActivity } from './activity.js';
+import { changeProject, publish } from './events.js';
 
 const memberFields = {
   id: true,
@@ -16,7 +19,7 @@ const memberFields = {
 export const lockProject = (tx, projectId) =>
   tx.$queryRaw`SELECT 1 FROM "Project" WHERE id = ${projectId}::uuid FOR NO KEY UPDATE`;
 
-async function countTasks(projectIds) {
+async function loadTaskCounts(projectIds) {
   const groups = await prisma.task.groupBy({
     by: ['projectId', 'status'],
     where: { projectId: { in: projectIds } },
@@ -30,6 +33,9 @@ async function countTasks(projectIds) {
   }
   return counts;
 }
+
+/** Shown on every project card and the dashboard, so it is cached until a task changes. */
+const countTasks = (projectIds) => cached('task-counts', projectIds, loadTaskCounts);
 
 function toProject(project, counts) {
   const { members, team, ...fields } = project;
@@ -91,9 +97,32 @@ export async function createProject(userId, { teamId, ...input }) {
   return getProject(project.id, userId);
 }
 
-export async function updateProject({ userId, projectId, project }, input) {
+const STATUS_LABELS = {
+  PLANNING: 'Planning',
+  ACTIVE: 'Active',
+  ON_HOLD: 'On Hold',
+  COMPLETED: 'Completed',
+};
+
+/** Only a new status or deadline is worth interrupting people for. */
+function describeUpdate(project, { status, dueDate }) {
+  const changes = [];
+  if (status && status !== project.status) changes.push(`status to ${STATUS_LABELS[status]}`);
+  if (dueDate !== undefined && dueDate !== fromDate(project.dueDate)) {
+    changes.push(`deadline to ${dueDate ? formatDay(dueDate) : 'none'}`);
+  }
+  return changes.length > 0 && `changed the ${changes.join(' and ')} in “${project.name}”`;
+}
+
+const memberIds = async (tx, projectId) =>
+  (await tx.projectMember.findMany({ where: { projectId }, select: { userId: true } })).map(
+    (member) => member.userId,
+  );
+
+export async function updateProject(access, input) {
+  const { userId, projectId, project } = access;
   assertDateOrder(input, project);
-  await prisma.$transaction(async (tx) => {
+  await changeProject(access, { type: 'project.updated' }, async (tx, notify) => {
     await tx.project.update({
       where: { id: projectId },
       data: { ...input, startDate: toDate(input.startDate), dueDate: toDate(input.dueDate) },
@@ -104,8 +133,27 @@ export async function updateProject({ userId, projectId, project }, input) {
       action: 'project.updated',
       metadata: { fields: Object.keys(input) },
     });
+    const message = describeUpdate(project, input);
+    if (message) {
+      const userIds = await memberIds(tx, projectId);
+      await notify({ type: 'PROJECT_UPDATED', userIds, message });
+    }
   });
   return getProject(projectId, userId);
+}
+
+export async function deleteProject(access) {
+  const { projectId, project } = access;
+  await changeProject(access, { type: 'project.deleted' }, async (tx, notify) => {
+    await notify({
+      type: 'PROJECT_UPDATED',
+      userIds: await memberIds(tx, projectId),
+      message: `deleted the project “${project.name}”`,
+      projectDeleted: true,
+    });
+    await tx.project.delete({ where: { id: projectId } });
+  });
+  closeProject(projectId);
 }
 
 export const listProjectMembers = (projectId) =>
@@ -115,13 +163,14 @@ export const listProjectMembers = (projectId) =>
     orderBy: [{ role: 'asc' }, { joinedAt: 'asc' }],
   });
 
-export async function addProjectMember({ userId: actorId, projectId, project }, { userId, role }) {
+export async function addProjectMember(access, { userId, role }) {
+  const { userId: actorId, projectId, project } = access;
   const inTeam = await prisma.teamMember.findUnique({
     where: { teamId_userId: { teamId: project.teamId, userId } },
   });
   if (!inTeam) throw invalidField('userId', 'Only people in the team can join its projects');
   try {
-    return await prisma.$transaction(async (tx) => {
+    return await changeProject(access, { type: 'members.changed' }, async (tx, notify) => {
       const member = await tx.projectMember.create({
         data: { projectId, userId, role },
         select: memberFields,
@@ -131,6 +180,11 @@ export async function addProjectMember({ userId: actorId, projectId, project }, 
         projectId,
         action: 'member.added',
         metadata: { userId, name: member.user.name },
+      });
+      await notify({
+        type: 'PROJECT_UPDATED',
+        userIds: [userId],
+        message: `added you to “${project.name}”`,
       });
       return member;
     });
@@ -149,18 +203,22 @@ async function findProjectMember(tx, projectId, userId) {
   return member;
 }
 
-export async function changeProjectRole({ projectId }, userId, role) {
+export async function changeProjectRole(access, userId, role) {
+  const { projectId } = access;
   const member = await findProjectMember(prisma, projectId, userId);
-  return prisma.projectMember.update({
+  const updated = await prisma.projectMember.update({
     where: { id: member.id },
     data: { role },
     select: memberFields,
   });
+  await publish(access, { type: 'members.changed' });
+  return updated;
 }
 
 /** Their tasks stay on the board but become unassigned. */
-export const removeProjectMember = ({ userId: actorId, projectId }, userId) =>
-  prisma.$transaction(async (tx) => {
+export async function removeProjectMember(access, userId) {
+  const { userId: actorId, projectId } = access;
+  await changeProject(access, { type: 'members.changed' }, async (tx) => {
     await lockProject(tx, projectId);
     const member = await findProjectMember(tx, projectId, userId);
     await tx.projectMember.delete({ where: { id: member.id } });
@@ -175,3 +233,5 @@ export const removeProjectMember = ({ userId: actorId, projectId }, userId) =>
       metadata: { userId, name: member.user.name },
     });
   });
+  revokeProjects(userId, [projectId]);
+}

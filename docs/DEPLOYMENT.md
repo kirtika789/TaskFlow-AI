@@ -19,8 +19,8 @@ Render's documentation does not say whether a payment method is needed to create
 ## Design consequences
 
 - **Cookies:** the frontend host rewrites `/api/*` to the backend, so the login cookie stays first-party.
-- **Sockets:** they connect directly to the backend with a short-lived token.
-- **Reminders:** they cannot run while the backend sleeps. The job will catch up at startup, and a free external scheduler will also trigger it.
+- **Sockets:** they connect directly to the backend with a short-lived token. Set `VITE_SOCKET_URL` to the backend URL when building the frontend.
+- **Reminders:** they cannot run while the backend sleeps. They catch up as soon as anything wakes it, so a free uptime service that calls `/api/health` once or more a day is enough.
 - **AI requests:** they can take over a minute, so check the time limit of the frontend host's rewrite.
 - **Files:** Render's disk is temporary, so nothing durable may be stored there.
 - **Memurai Developer** is licensed for development only and must not be used in production.
@@ -34,6 +34,7 @@ Render's documentation does not say whether a payment method is needed to create
 | `CLIENT_ORIGIN`         | The public frontend URL                        |
 | `DATABASE_URL`          | Neon connection string                         |
 | `REDIS_URL`             | Upstash `rediss://` URL                        |
+| `APP_TIMEZONE`          | For example `Asia/Kolkata` (the default)       |
 | `JWT_SECRET`            | A new random value, different from development |
 | `GEMINI_API_KEY`        | Google AI Studio key                           |
 | `GEMINI_MODEL`          | `gemini-3.8-flash`                             |

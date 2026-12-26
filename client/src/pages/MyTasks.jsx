@@ -4,11 +4,12 @@ import { Link } from 'react-router';
 import { fetchMyTasks } from '../api/tasks.js';
 import TaskFilters from '../components/tasks/TaskFilters.jsx';
 import TaskList from '../components/tasks/TaskList.jsx';
-import Button from '../components/ui/Button.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
+import Pagination from '../components/ui/Pagination.jsx';
 import { EmptyState, LoadError, Loading } from '../components/ui/States.jsx';
 import { useAsync } from '../hooks/useAsync.js';
 import { useDebounced } from '../hooks/useDebounced.js';
+import { useLiveEvent } from '../hooks/useLive.js';
 import { NO_FILTERS } from '../lib/work.js';
 
 const PAGE_SIZE = 25;
@@ -42,9 +43,9 @@ export default function MyTasks() {
       }),
     [q, status, priority, sort, showDone, page],
   );
-  const { loading, data, error, reload } = useAsync(load);
+  const { loading, data, error, reload, refresh } = useAsync(load);
+  useLiveEvent('notification:new', refresh);
   const change = (update) => setQuery((current) => ({ ...current, ...update, page: 1 }));
-  const pages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1;
   const filtered = q || status || priority;
 
   return (
@@ -99,26 +100,13 @@ export default function MyTasks() {
           )}
         />
       )}
-      {pages > 1 && (
-        <div className="mt-4 flex items-center justify-center gap-4 text-sm">
-          <Button
-            variant="secondary"
-            disabled={page <= 1}
-            onClick={() => setQuery({ ...query, page: page - 1 })}
-          >
-            Previous
-          </Button>
-          <span className="tabular-nums">
-            Page {page} of {pages}
-          </span>
-          <Button
-            variant="secondary"
-            disabled={page >= pages}
-            onClick={() => setQuery({ ...query, page: page + 1 })}
-          >
-            Next
-          </Button>
-        </div>
+      {data && (
+        <Pagination
+          page={page}
+          pageSize={PAGE_SIZE}
+          total={data.total}
+          onChange={(next) => setQuery({ ...query, page: next })}
+        />
       )}
     </>
   );

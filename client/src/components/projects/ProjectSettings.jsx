@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { deleteProject, updateProject } from '../../api/projects.js';
-import { useForm } from '../../hooks/useForm.js';
+import { useStoredForm } from '../../hooks/useStoredForm.js';
 import { toPayload } from '../../lib/work.js';
 import Alert from '../ui/Alert.jsx';
 import Button from '../ui/Button.jsx';
@@ -13,7 +13,7 @@ export default function ProjectSettings({ project, onChange }) {
   const navigate = useNavigate();
   const [saved, setSaved] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const form = useForm(
+  const form = useStoredForm(
     {
       name: project.name,
       description: project.description ?? '',
@@ -22,9 +22,9 @@ export default function ProjectSettings({ project, onChange }) {
       startDate: project.startDate ?? '',
       dueDate: project.dueDate ?? '',
     },
-    async (values) => {
+    async (changes) => {
       setSaved(false);
-      await updateProject(project.id, toPayload(values));
+      await updateProject(project.id, toPayload(changes));
       setSaved(true);
       onChange();
     },

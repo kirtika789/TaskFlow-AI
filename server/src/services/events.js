@@ -1,0 +1,30 @@
+import { invalidate } from '../lib/cache.js';
+import { prisma } from '../lib/prisma.js';
+import { emitToProject } from '../realtime.js';
+import { createNotifications, deliver } from './notifications.js';
+
+/**
+ * Announces a committed change. Open pages receive only what changed, never its content: they
+ * fetch that themselves, through the normal permission checks.
+ */
+export async function publish({ userId, projectId, socketId }, { type, taskId }) {
+  await invalidate('task-counts', projectId);
+  const payload = { projectId, type, taskId, actorId: userId };
+  emitToProject(projectId, 'project:changed', payload, socketId);
+}
+
+/**
+ * Runs a project change in a transaction, then announces it. `work` gets a `notify` function
+ * that saves notifications with the change, so they exist exactly when the change does.
+ *
+ * @param event the event, or a function that builds it from the result
+ */
+export async function changeProject(access, event, work, options) {
+  const saved = [];
+  const notify = (tx) => async (input) =>
+    saved.push(...(await createNotifications(tx, access, input)));
+  const result = await prisma.$transaction((tx) => work(tx, notify(tx)), options);
+  await publish(access, typeof event === 'function' ? event(result) : event);
+  deliver(saved);
+  return result;
+}

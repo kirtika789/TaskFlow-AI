@@ -14,7 +14,23 @@ Backend tests use `TEST_DATABASE_URL` and refuse to run without it, so they neve
 $env:DATABASE_URL = "<your TEST_DATABASE_URL>"; npm run db:deploy; Remove-Item Env:DATABASE_URL
 ```
 
-The shared rate-limit test is skipped when Redis is not running.
+Start Redis first: the cache tests need it, and the shared rate-limit test is skipped without it.
+
+## Results: phase 5 (26 December 2026)
+
+150 of 150 automated tests passed. Two runs in Edge with two people signed in passed all 40 checks.
+
+| Area             | Checked                                                                                   | Method          |
+| ---------------- | ----------------------------------------------------------------------------------------- | --------------- |
+| Socket sign-in   | Missing, invalid, expired, outdated and wrong-purpose tokens refused                      | Automated       |
+| Project rooms    | Outsiders refused and sent nothing; removal, role change and deletion take effect at once | Automated, Edge |
+| Live updates     | Every change type; own changes not echoed; tasks, comments, progress and activity         | Automated, Edge |
+| Editing together | Two people save different fields of one task and both survive                             | Edge            |
+| Notifications    | Who is told for each event, privacy, paging, read and unread                              | Automated, Edge |
+| Reminders        | Due soon, overdue, time zone, no duplicates with simultaneous runs, catch-up at startup   | Automated, Edge |
+| Cache            | Served from Redis, refreshed after changes, safe against slow readers                     | Automated       |
+| Redis down       | Never available: automated. Stopped and restarted while in use                            | Automated, Edge |
+| Reconnecting     | Open page recovers after a server restart and a password change                           | Edge            |
 
 ## Results: phase 4 (26 December 2026)
 
@@ -84,6 +100,6 @@ These tests found one bug, now fixed: managers could remove members.
 
 ## Not tested yet
 
-- Sockets and notifications: not built yet
+- Live updates across several server instances at once
 - Dragging by touch on a real phone or tablet
 - Browsers other than Edge, screen readers, and load

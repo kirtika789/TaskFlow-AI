@@ -9,6 +9,7 @@ import Invite from './pages/Invite.jsx';
 import Login from './pages/Login.jsx';
 import MyTasks from './pages/MyTasks.jsx';
 import NotFound from './pages/NotFound.jsx';
+import Notifications from './pages/Notifications.jsx';
 import Planned from './pages/Planned.jsx';
 import ProjectDetail from './pages/ProjectDetail.jsx';
 import Projects from './pages/Projects.jsx';
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="/projects/:projectId" element={<ProjectDetail />} />
           <Route path="/tasks" element={<MyTasks />} />
           <Route path="/assistant" element={<Assistant />} />
+          <Route path="/notifications" element={<Notifications />} />
           <Route path="/teams" element={<Teams />} />
           <Route path="/teams/:teamId" element={<TeamDetail />} />
           <Route path="/settings" element={<Settings />} />

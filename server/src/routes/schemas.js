@@ -85,7 +85,8 @@ export const updateSubtaskSchema = z
   .refine(notEmpty, 'Nothing to update');
 
 export const commentSchema = z.object({ content: requiredText('Comment', 5000) });
-export const commentsQuerySchema = z.object({
+/** Cursor paging, newest first. Used by comments and activity. */
+export const pageQuerySchema = z.object({
   cursor: z.uuid().optional(),
   limit: z.coerce.number().int().min(1).max(100).default(30),
 });

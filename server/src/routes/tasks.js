@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { forbidden } from '../lib/errors.js';
 import { parseBody, parseId } from '../lib/validate.js';
-import { requireAuth } from '../middleware/auth.js';
+import { getSocketId, requireAuth } from '../middleware/auth.js';
 import { getTaskAccess } from '../services/access.js';
 import * as tasks from '../services/tasks.js';
 import * as schemas from './schemas.js';
@@ -21,7 +21,10 @@ tasksRouter.use(
   '/:taskId',
   async (req, _res, next) => {
     const taskId = parseId(req.params.taskId, 'Task not found');
-    req.access = await getTaskAccess(taskId, req.user.id);
+    req.access = {
+      ...(await getTaskAccess(taskId, req.user.id)),
+      socketId: getSocketId(req),
+    };
     next();
   },
   task,
@@ -69,7 +72,7 @@ task.delete('/subtasks/:id', requireContribute, async (req, res) => {
 });
 
 task.get('/comments', async (req, res) => {
-  const query = schemas.commentsQuerySchema.parse(req.query);
+  const query = schemas.pageQuerySchema.parse(req.query);
   res.json({ data: await tasks.listComments(req.access, query) });
 });
 

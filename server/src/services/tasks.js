@@ -3,6 +3,7 @@ import { conflict, forbidden, invalidField, notFound } from '../lib/errors.js';
 import { prisma } from '../lib/prisma.js';
 import { visibleProjects } from './access.js';
 import { recordActivity } from './activity.js';
+import { changeProject, publish } from './events.js';
 import { lockProject } from './projects.js';
 
 const POSITION_GAP = 1024;
@@ -144,10 +145,20 @@ export async function insertTask(tx, { userId, projectId }, input) {
   });
 }
 
+const notifyAssigned = (notify, task) =>
+  notify({
+    type: 'TASK_ASSIGNED',
+    userIds: [task.assigneeId],
+    taskId: task.id,
+    message: `assigned you “${task.title}”`,
+  });
+
+const about = (type) => (task) => ({ type, taskId: task.id });
+
 export function createTask(access, input) {
   const { userId, projectId } = access;
   assertDateOrder(input);
-  return prisma.$transaction(async (tx) => {
+  return changeProject(access, about('task.created'), async (tx, notify) => {
     await lockProject(tx, projectId);
     await assertAssignable(tx, projectId, input.assigneeId);
     const task = await insertTask(tx, access, input);
@@ -158,6 +169,7 @@ export function createTask(access, input) {
       action: 'task.created',
       metadata: { title: task.title },
     });
+    await notifyAssigned(notify, task);
     return findSummary(tx, task.id);
   });
 }
@@ -170,15 +182,23 @@ async function lockTask(tx, { projectId, taskId }) {
   return task;
 }
 
-function logStatusChange(tx, { userId, projectId, taskId }, task, status) {
-  if (task.status === status) return null;
-  return recordActivity(tx, {
+async function logStatusChange(tx, notify, { userId, projectId, taskId }, task, from, to) {
+  if (from === to) return;
+  await recordActivity(tx, {
     userId,
     projectId,
     taskId,
     action: 'task.moved',
-    metadata: { title: task.title, from: task.status, to: status },
+    metadata: { title: task.title, from, to },
   });
+  if (to === 'DONE') {
+    await notify({
+      type: 'TASK_COMPLETED',
+      userIds: [task.createdBy, task.assigneeId],
+      taskId,
+      message: `completed “${task.title}”`,
+    });
+  }
 }
 
 export function updateTask(access, input) {
@@ -186,7 +206,7 @@ export function updateTask(access, input) {
   if (!canManage && Object.keys(input).some((field) => !ASSIGNEE_FIELDS.has(field))) {
     throw forbidden('You can only change the status, description and estimate of your tasks');
   }
-  return prisma.$transaction(async (tx) => {
+  return changeProject(access, about('task.updated'), async (tx, notify) => {
     const current = await lockTask(tx, access);
     assertDateOrder(input, current);
     if (input.assigneeId !== current.assigneeId) {
@@ -198,9 +218,10 @@ export function updateTask(access, input) {
       data.position = await findPosition(tx, { projectId, status, taskId });
       data.completedAt = completionFor(status, current);
     }
-    await tx.task.update({ where: { id: taskId }, data });
+    const updated = await tx.task.update({ where: { id: taskId }, data });
 
-    if (status) await logStatusChange(tx, access, current, status);
+    if (updated.assigneeId !== current.assigneeId) await notifyAssigned(notify, updated);
+    if (status) await logStatusChange(tx, notify, access, updated, current.status, status);
     const fields = Object.keys(input).filter((field) => field !== 'status');
     if (fields.length > 0) {
       await recordActivity(tx, {
@@ -216,7 +237,7 @@ export function updateTask(access, input) {
 }
 
 export const moveTask = (access, { status, beforeId }) =>
-  prisma.$transaction(async (tx) => {
+  changeProject(access, about('task.moved'), async (tx, notify) => {
     const { projectId, taskId } = access;
     const current = await lockTask(tx, access);
     const position = await findPosition(tx, { projectId, status, taskId, beforeId });
@@ -224,12 +245,13 @@ export const moveTask = (access, { status, beforeId }) =>
       where: { id: taskId },
       data: { status, position, completedAt: completionFor(status, current) },
     });
-    await logStatusChange(tx, access, current, status);
+    await logStatusChange(tx, notify, access, current, current.status, status);
     return findSummary(tx, taskId);
   });
 
-export const deleteTask = ({ userId, projectId, taskId, task }) =>
-  prisma.$transaction(async (tx) => {
+export const deleteTask = (access) =>
+  changeProject(access, { type: 'task.deleted', taskId: access.taskId }, async (tx) => {
+    const { userId, projectId, taskId, task } = access;
     await tx.task.delete({ where: { id: taskId } });
     await recordActivity(tx, {
       userId,
@@ -241,22 +263,32 @@ export const deleteTask = ({ userId, projectId, taskId, task }) =>
 
 const subtaskFields = { id: true, title: true, isCompleted: true };
 
-export const createSubtask = ({ taskId }, { title }) =>
-  prisma.subtask.create({ data: { taskId, title }, select: subtaskFields });
+const subtaskChanged = (access) =>
+  publish(access, { type: 'subtask.changed', taskId: access.taskId });
+
+export async function createSubtask(access, { title }) {
+  const { taskId } = access;
+  const subtask = await prisma.subtask.create({ data: { taskId, title }, select: subtaskFields });
+  await subtaskChanged(access);
+  return subtask;
+}
 
 async function assertSubtask(taskId, id) {
   const subtask = await prisma.subtask.findFirst({ where: { id, taskId } });
   if (!subtask) throw notFound('Subtask not found');
 }
 
-export async function updateSubtask({ taskId }, id, data) {
-  await assertSubtask(taskId, id);
-  return prisma.subtask.update({ where: { id }, data, select: subtaskFields });
+export async function updateSubtask(access, id, data) {
+  await assertSubtask(access.taskId, id);
+  const subtask = await prisma.subtask.update({ where: { id }, data, select: subtaskFields });
+  await subtaskChanged(access);
+  return subtask;
 }
 
-export async function deleteSubtask({ taskId }, id) {
-  await assertSubtask(taskId, id);
+export async function deleteSubtask(access, id) {
+  await assertSubtask(access.taskId, id);
   await prisma.subtask.delete({ where: { id } });
+  await subtaskChanged(access);
 }
 
 const commentFields = { id: true, content: true, createdAt: true, user: person };
@@ -277,8 +309,9 @@ export async function listComments({ taskId }, { cursor, limit }) {
   return { comments: page, nextCursor: comments.length > limit ? page.at(-1).id : null };
 }
 
-export const createComment = ({ userId, projectId, taskId, task }, { content }) =>
-  prisma.$transaction(async (tx) => {
+export const createComment = (access, { content }) =>
+  changeProject(access, { type: 'comment.created', taskId: access.taskId }, async (tx, notify) => {
+    const { userId, projectId, taskId, task } = access;
     const comment = await tx.comment.create({
       data: { taskId, userId, content },
       select: commentFields,
@@ -290,14 +323,22 @@ export const createComment = ({ userId, projectId, taskId, task }, { content }) 
       action: 'comment.created',
       metadata: { title: task.title },
     });
+    await notify({
+      type: 'TASK_COMMENTED',
+      userIds: [task.assigneeId],
+      taskId,
+      message: `commented on “${task.title}”`,
+    });
     return comment;
   });
 
-export async function deleteComment({ userId, taskId, canManage }, id) {
+export async function deleteComment(access, id) {
+  const { userId, taskId, canManage } = access;
   const comment = await prisma.comment.findFirst({ where: { id, taskId } });
   if (!comment) throw notFound('Comment not found');
   if (!canManage && comment.userId !== userId) {
     throw forbidden('You can only delete your own comments');
   }
   await prisma.comment.delete({ where: { id } });
+  await publish(access, { type: 'comment.deleted', taskId });
 }

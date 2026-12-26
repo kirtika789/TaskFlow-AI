@@ -1,9 +1,9 @@
 import { Router } from 'express';
 import { forbidden } from '../lib/errors.js';
-import { prisma } from '../lib/prisma.js';
 import { parseBody, parseId } from '../lib/validate.js';
-import { requireAuth } from '../middleware/auth.js';
+import { getSocketId, requireAuth } from '../middleware/auth.js';
 import { getProjectAccess } from '../services/access.js';
+import { listActivity } from '../services/activity.js';
 import * as projects from '../services/projects.js';
 import { createTask, listProjectTasks } from '../services/tasks.js';
 import * as schemas from './schemas.js';
@@ -27,7 +27,10 @@ projectsRouter.use(
   '/:projectId',
   async (req, _res, next) => {
     const projectId = parseId(req.params.projectId, 'Project not found');
-    req.access = await getProjectAccess(projectId, req.user.id);
+    req.access = {
+      ...(await getProjectAccess(projectId, req.user.id)),
+      socketId: getSocketId(req),
+    };
     next();
   },
   project,
@@ -51,7 +54,7 @@ project.patch('/', requireManage, async (req, res) => {
 
 project.delete('/', async (req, res) => {
   if (!req.access.canDelete) throw forbidden('Only team owners and admins can delete projects');
-  await prisma.project.delete({ where: { id: req.access.projectId } });
+  await projects.deleteProject(req.access);
   res.status(204).end();
 });
 
@@ -73,6 +76,11 @@ project.patch('/members/:userId', requireManage, async (req, res) => {
 project.delete('/members/:userId', requireManage, async (req, res) => {
   await projects.removeProjectMember(req.access, memberId(req));
   res.status(204).end();
+});
+
+project.get('/activity', async (req, res) => {
+  const query = schemas.pageQuerySchema.parse(req.query);
+  res.json({ data: await listActivity(req.access.projectId, query) });
 });
 
 project.get('/tasks', async (req, res) => {

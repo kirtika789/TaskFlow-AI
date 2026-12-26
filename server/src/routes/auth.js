@@ -6,10 +6,11 @@ import { env } from '../config/env.js';
 import { conflict, invalidField, unauthorized } from '../lib/errors.js';
 import { hashPassword, newPasswordSchema, verifyPassword } from '../lib/passwords.js';
 import { prisma } from '../lib/prisma.js';
-import { endSession, startSession } from '../lib/session.js';
+import { createSocketToken, endSession, startSession } from '../lib/session.js';
 import { emailSchema, parseBody, requiredText } from '../lib/validate.js';
 import { requireAuth } from '../middleware/auth.js';
 import { createLimiter } from '../middleware/rateLimit.js';
+import { disconnectUser } from '../realtime.js';
 
 const FIFTEEN_MINUTES = 15 * 60_000;
 export const AVATAR_COLORS = ['teal', 'sky', 'violet', 'rose', 'amber', 'slate'];
@@ -85,6 +86,11 @@ authRouter.post('/login', accountLimiter, guessLimiter, async (req, res) => {
   res.json({ data: { user: toProfile(user) } });
 });
 
+authRouter.get('/socket-token', requireAuth, (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  res.json({ data: { token: createSocketToken(req.user) } });
+});
+
 authRouter.post('/logout', (_req, res) => {
   endSession(res);
   res.status(204).end();
@@ -112,6 +118,7 @@ authRouter.put('/me/password', requireAuth, guessLimiter, async (req, res) => {
     where: { id: req.user.id },
     data: { passwordHash, tokenVersion: { increment: 1 } },
   });
+  disconnectUser(user.id);
   startSession(res, user);
   res.json({ data: { user: toProfile(user) } });
 });

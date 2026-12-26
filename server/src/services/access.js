@@ -49,6 +49,7 @@ export async function getTaskAccess(taskId, userId) {
     taskId,
     projectId: task.projectId,
     task,
+    project: task.project,
     ...access,
     canContribute: access.canManage || task.assigneeId === userId,
   };

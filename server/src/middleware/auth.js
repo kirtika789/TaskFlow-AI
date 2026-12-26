@@ -30,3 +30,9 @@ export const requireCapability = (capability) => (req, _res, next) => {
   if (!can(req.membership.role, capability)) throw forbidden();
   next();
 };
+
+/** The browser tab that sent the request, so it is not told about its own change. */
+export function getSocketId(req) {
+  const id = req.get('X-Socket-Id');
+  return id && /^[\w-]{20}$/.test(id) ? id : undefined;
+}

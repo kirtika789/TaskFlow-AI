@@ -6,8 +6,8 @@ Read this first in every session, then check `git status` and open only the file
 
 - **Project:** TaskFlow AI, an AI-powered project management platform
 - **Goal:** a functional, secure SaaS app for technical interviews and a portfolio
-- **Stack:** React, Vite, Tailwind CSS; Express, Prisma 7.10.1, PostgreSQL 18; Redis; later Socket.IO, Gemini, Recharts, dnd-kit
-- **Stage:** phase 4 of 7 complete. Next: phase 5, live updates, notifications and Redis
+- **Stack:** React, Vite, Tailwind CSS; Express, Prisma 7.10.1, PostgreSQL 18; Redis, Socket.IO, Gemini, dnd-kit; later Recharts
+- **Stage:** phase 5 of 7 complete. Next: phase 6, analytics, calendar and interface polish
 
 ## B. Completed work
 
@@ -20,20 +20,24 @@ Read this first in every session, then check `git status` and open only the file
 - **Tasks:** create, edit, delete, assign, subtasks, comments, search, filters, sorting, My Tasks
 - **Board:** drag with mouse, touch or keyboard; order and status saved in PostgreSQL
 - **AI assistant:** Gemini plans with phases, tasks, priorities, estimates and dependencies; edit, approve or reject each one; private history
-- **Activity log:** written with every project, task and AI approval, not shown yet
+- **Live updates:** Socket.IO with 60-second tokens and authorised project rooms; pages recover after reconnecting
+- **Notifications:** saved with the change that caused them; bell, pop-up message, history page, read and unread
+- **Reminders:** due soon and overdue, at startup and every 15 minutes, never repeated
+- **Redis:** rate limits, cached project task counts, Socket.IO adapter; all have fallbacks
+- **Activity log:** written with every project, task and AI approval, shown in each project's Activity tab
 - **API:** all endpoints are listed in `docs/API_DOCUMENTATION.md`
 - **Frontend:** responsive layout, sign-in and sign-up, dashboard, projects, board and list views, task details, My Tasks, teams, invitations, settings
-- **Tests:** 115 automated, in `server/tests/`. They replace `fetch`, so they never use the Gemini quota
+- **Tests:** 150 automated, in `server/tests/`. They replace `fetch`, so they never use the Gemini quota
 
-- **Dependencies added:** bcrypt, jsonwebtoken (phase 2); @dnd-kit/core, @dnd-kit/sortable, @dnd-kit/utilities (phase 3)
+- **Dependencies added:** bcrypt, jsonwebtoken (phase 2); @dnd-kit/core, @dnd-kit/sortable, @dnd-kit/utilities (phase 3); socket.io, @socket.io/redis-adapter, socket.io-client (phase 5)
 
-Key files: `server/src/lib/permissions.js` and `server/src/services/access.js` (who can do what), `server/src/services/tasks.js` (board order), `server/src/routes/schemas.js`, `client/src/pages/ProjectDetail.jsx`, `client/src/components/tasks/Board.jsx`, `client/src/lib/work.js`
+Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/events.js` (`changeProject`: use it for every project change), `server/src/services/notifications.js`, `server/src/services/reminders.js`, `server/src/lib/cache.js`, `client/src/context/LiveContext.jsx`, `client/src/hooks/useLive.js`, `server/src/lib/permissions.js` and `server/src/services/access.js` (who can do what), `server/src/services/tasks.js` (board order), `server/src/routes/schemas.js`, `client/src/pages/ProjectDetail.jsx`, `client/src/components/tasks/Board.jsx`, `client/src/lib/work.js`
 
 ## C. Current status
 
 - **Working:** everything in section B
-- **Partial:** Redis is used for rate limiting only. Caching and the Socket.IO adapter come in phases 5 and 6
-- **Not implemented:** live updates, notifications, analytics, calendar. Other people's changes appear after a refresh until phase 5
+- **Partial:** live updates cover project pages and notifications. Dashboard, My Projects and My Tasks refresh when a notification arrives; Teams pages need a refresh
+- **Not implemented:** analytics, calendar, search in the top bar
 - **AI limits:** `gemini-3.8-flash` was overloaded in every test on 26 December 2026, so the backup `gemini-3.6-flash` answered. A plan took about 40 seconds. Google does not publish the free request limits
 - **Limitations:** rejected AI suggestions are not remembered after a reload; suggested phases and dependencies are saved as text in the task description. No password reset or email verification (both need email, planned for version 2). Signing out clears the cookie but does not revoke a copied token; changing the password does
 - **Known bugs:** none
@@ -41,13 +45,12 @@ Key files: `server/src/lib/permissions.js` and `server/src/services/access.js` (
 
 ## D. Next tasks
 
-1. Socket.IO with a short-lived socket token and authorised project rooms
-2. Live task, comment and project updates; leave rooms when access is removed
-3. Notifications for assignment, comment, completion and project updates, saved in PostgreSQL
-4. Notification centre: unread count, mark as read, history
-5. Deadline reminders with `Notification.dedupeKey`, a catch-up run at startup, and a protected trigger endpoint
-6. Redis: Socket.IO adapter, and dashboard cache with invalidation
-7. Two-user tests, including refused sockets and Redis being down
+1. Analytics endpoints from real data: totals, overdue, by status and priority, per member, weekly trend; cached in Redis
+2. Analytics page with Recharts and useful empty states
+3. Calendar page: month view of task and project due dates
+4. Search in the top bar
+5. Load pages on demand: the main JavaScript file is just over 500 kB, which Vite warns about
+6. Interface polish: loading and empty states, phones and tablets
 
 ## E. Technical decisions
 
@@ -68,7 +71,10 @@ Key files: `server/src/lib/permissions.js` and `server/src/services/access.js` (
 - One Zod schema both instructs Gemini and checks its answer (`server/src/services/ai.js`)
 - AI tasks are created only by `POST /api/ai/history/:id/tasks`, all or none
 - Redis must stay optional: every use needs a fallback
-- No BullMQ; reminders will use a scheduled job and `Notification.dedupeKey`
+- No BullMQ; reminders are a scheduled job with `Notification.dedupeKey`
+- Live events carry what changed, never content; pages fetch data through the API
+- `APP_TIMEZONE` (default Asia/Kolkata) decides "today" for reminders, for everyone
+- Edit forms for shared records use `useStoredForm`, which saves only changed fields
 - When a page is built, remove its `phase` in `client/src/navigation.js` and route it in `App.jsx`
 - Keep `prisma`, `@prisma/client` and `@prisma/adapter-pg` on the same version
 - Do not use npm's `--prefer-offline`; stale cache data broke an install
@@ -90,7 +96,7 @@ Key files: `server/src/lib/permissions.js` and `server/src/services/access.js` (
 - **Branch:** `main`. Run `git log -1` for the latest commit
 - **Commit identity:** Kirtika
 - **Remote:** `origin`, https://github.com/kirtika789/TaskFlow-AI (private)
-- **Last push:** pushed at the end of phase 4. Run `git status -sb` to see unpushed commits
+- **Last push:** pushed at the end of phase 5. Run `git status -sb` to see unpushed commits
 
 ## H. Deployment
 

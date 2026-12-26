@@ -1,11 +1,27 @@
 import { Menu } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
+import LiveProvider from '../../context/LiveContext.jsx';
+import { useAuth } from '../../hooks/useAuth.js';
+import { useLive } from '../../hooks/useLive.js';
 import { navigation } from '../../navigation.js';
+import NotificationBell from '../notifications/NotificationBell.jsx';
+import Toast from '../notifications/Toast.jsx';
 import UserMenu from './UserMenu.jsx';
 import { DesktopSidebar, MobileSidebar } from './Sidebar.jsx';
 
+/** Keyed by person, so signing in as someone else never reuses the previous connection. */
 export default function AppLayout() {
+  const { user } = useAuth();
+  return (
+    <LiveProvider key={user.id}>
+      <Layout />
+    </LiveProvider>
+  );
+}
+
+function Layout() {
+  const { paused } = useLive();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const { pathname } = useLocation();
@@ -36,7 +52,13 @@ export default function AppLayout() {
           <p className="truncate text-sm font-medium text-muted">
             {current?.label ?? 'TaskFlow AI'}
           </p>
-          <div className="ml-auto flex items-center">
+          <div className="ml-auto flex items-center gap-2">
+            {paused && (
+              <p role="status" className="text-xs text-muted">
+                Live updates paused
+              </p>
+            )}
+            <NotificationBell />
             <UserMenu />
           </div>
         </header>
@@ -46,6 +68,7 @@ export default function AppLayout() {
           </div>
         </main>
       </div>
+      <Toast />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { AppError, conflict, forbidden, notFound } from '../lib/errors.js';
 import { prisma } from '../lib/prisma.js';
 import { getProjectAccess } from './access.js';
 import { recordActivity } from './activity.js';
+import { changeProject } from './events.js';
 import { aiError, generateJson, isAIConfigured } from './gemini.js';
 import { lockProject } from './projects.js';
 import { insertTask } from './tasks.js';
@@ -174,7 +175,9 @@ function describeTask(task, phase, dependencies) {
 /** Creates exactly the tasks the user approved, with their edits, or none at all. */
 export async function addApprovedTasks(userId, id, { projectId, tasks }) {
   const access = await getManagedProject(projectId, userId);
-  return prisma.$transaction(
+  return changeProject(
+    access,
+    { type: 'tasks.added' },
     async (tx) => {
       // Locks the plan, so approving twice at once cannot create duplicates.
       await tx.$queryRaw`SELECT 1 FROM "AIHistory" WHERE id = ${id}::uuid FOR UPDATE`;

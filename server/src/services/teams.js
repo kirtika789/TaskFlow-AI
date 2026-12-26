@@ -1,6 +1,8 @@
 import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { can, outranks } from '../lib/permissions.js';
 import { prisma } from '../lib/prisma.js';
+import { closeProject, revokeProjects } from '../realtime.js';
+import { publish } from './events.js';
 
 const memberUser = { select: { id: true, name: true, email: true, avatar: true } };
 
@@ -62,17 +64,42 @@ async function findMember(teamId, userId) {
   return member;
 }
 
+const projectIdsOf = async (teamId) =>
+  (await prisma.project.findMany({ where: { teamId }, select: { id: true } })).map(({ id }) => id);
+
+/** Team roles decide which projects a person can open, so their open pages are checked again. */
+async function announceMembers(actor, userId) {
+  const projectIds = await projectIdsOf(actor.teamId);
+  revokeProjects(userId, projectIds);
+  await Promise.all(
+    projectIds.map((projectId) =>
+      publish({ userId: actor.userId, projectId }, { type: 'members.changed' }),
+    ),
+  );
+}
+
+export async function deleteTeam({ teamId, userId }) {
+  const projectIds = await projectIdsOf(teamId);
+  await prisma.team.delete({ where: { id: teamId } });
+  for (const projectId of projectIds) {
+    await publish({ userId, projectId }, { type: 'project.deleted' });
+    closeProject(projectId);
+  }
+}
+
 export async function changeRole(actor, userId, role) {
   const target = await findMember(actor.teamId, userId);
   if (!outranks(actor.role, target.role) || !outranks(actor.role, role)) {
     throw forbidden('You can only manage roles below your own');
   }
-  return prisma.teamMember.update({
+  const member = await prisma.teamMember.update({
     // Repeating the role we checked stops a concurrent promotion from being overwritten.
     where: { id: target.id, role: target.role },
     data: { role },
     select: { id: true, role: true, joinedAt: true, user: memberUser },
   });
+  await announceMembers(actor, userId);
+  return member;
 }
 
 /** Also covers leaving a team. Work stays in its projects but becomes unassigned. */
@@ -93,6 +120,7 @@ export async function removeMember(actor, userId) {
     prisma.projectMember.deleteMany({ where: { userId, project } }),
     prisma.task.updateMany({ where: { assigneeId: userId, project }, data: { assigneeId: null } }),
   ]);
+  await announceMembers(actor, userId);
 }
 
 export async function transferOwnership(actor, userId) {

@@ -4,6 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { getErrorMessage } from '../api/client.js';
 import { fetchProject, fetchProjectMembers } from '../api/projects.js';
 import { fetchProjectTasks, moveTask } from '../api/tasks.js';
+import ProjectActivity from '../components/projects/ProjectActivity.jsx';
 import ProjectPeople from '../components/projects/ProjectPeople.jsx';
 import ProjectSettings from '../components/projects/ProjectSettings.jsx';
 import Board from '../components/tasks/Board.jsx';
@@ -18,9 +19,16 @@ import PageHeader from '../components/ui/PageHeader.jsx';
 import { LoadError, Loading } from '../components/ui/States.jsx';
 import { useAsync } from '../hooks/useAsync.js';
 import { useAuth } from '../hooks/useAuth.js';
+import { useProjectRoom } from '../hooks/useLive.js';
 import { matchesFilters, NO_FILTERS, PROJECT_STATUSES, sortTasks } from '../lib/work.js';
 
-const VIEWS = { board: 'Board', list: 'List', people: 'People', settings: 'Settings' };
+const VIEWS = {
+  board: 'Board',
+  list: 'List',
+  people: 'People',
+  activity: 'Activity',
+  settings: 'Settings',
+};
 
 function midpoint(previous, next) {
   if (previous && next) return (previous.position + next.position) / 2;
@@ -38,7 +46,8 @@ function ProjectView({ projectId }) {
     ]);
     return { project, members, tasks };
   }, [projectId]);
-  const { loading, data, error, reload, setData } = useAsync(load);
+  const { loading, data, error, reload, refresh, setData } = useAsync(load);
+  useProjectRoom(projectId, refresh);
   const [params, setParams] = useSearchParams();
   const [filters, setFilters] = useState(NO_FILTERS);
   const [sort, setSort] = useState('dueDate');
@@ -176,6 +185,7 @@ function ProjectView({ projectId }) {
           </p>
         ))}
       {view === 'people' && <ProjectPeople project={project} members={members} onChange={reload} />}
+      {view === 'activity' && <ProjectActivity projectId={projectId} />}
       {view === 'settings' && <ProjectSettings project={project} onChange={reload} />}
 
       {newTaskStatus && (

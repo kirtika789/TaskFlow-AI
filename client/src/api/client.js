@@ -2,6 +2,16 @@ import axios from 'axios';
 
 export const api = axios.create({ baseURL: '/api', withCredentials: true, timeout: 15_000 });
 
+let socketId;
+/** Identifies this tab, so the server does not announce its own changes back to it. */
+export const setSocketId = (id) => {
+  socketId = id;
+};
+api.interceptors.request.use((config) => {
+  if (socketId) config.headers.set('X-Socket-Id', socketId);
+  return config;
+});
+
 let handleSessionEnd = () => {};
 export const onSessionEnd = (handler) => {
   handleSessionEnd = handler;
@@ -12,6 +22,10 @@ api.interceptors.response.use(undefined, (error) => {
   if (error.response?.status === 401 && error.config.url !== '/auth/login') handleSessionEnd();
   return Promise.reject(error);
 });
+
+/** The server could not answer, as opposed to answering "no". Trying again may work. */
+export const isTemporary = (error) =>
+  !error.response || error.response.status >= 500 || error.response.status === 429;
 
 /** Turns any request failure into a message that can be shown to the user. */
 export function getErrorMessage(error) {

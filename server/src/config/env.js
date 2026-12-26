@@ -3,6 +3,14 @@ import { z } from 'zod';
 
 const blankToUndefined = (value) => (value === '' ? undefined : value);
 
+function isTimeZone(timeZone) {
+  try {
+    return Boolean(new Intl.DateTimeFormat('en', { timeZone }));
+  } catch {
+    return false;
+  }
+}
+
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
@@ -27,6 +35,11 @@ const schema = z.object({
       .optional(),
   ),
   JWT_SECRET: z.string({ error: 'is required' }).min(32, 'must be at least 32 characters'),
+  /** Decides when "today" starts for deadline reminders. */
+  APP_TIMEZONE: z.preprocess(
+    blankToUndefined,
+    z.string().default('Asia/Kolkata').refine(isTimeZone, 'must be a time zone like Asia/Kolkata'),
+  ),
   GEMINI_API_KEY: z.preprocess(blankToUndefined, z.string().optional()),
   GEMINI_MODEL: z.preprocess(blankToUndefined, z.string().default('gemini-3.8-flash')),
   GEMINI_FALLBACK_MODEL: z.preprocess(blankToUndefined, z.string().default('gemini-3.6-flash')),

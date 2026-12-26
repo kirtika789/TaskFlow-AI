@@ -29,7 +29,7 @@ Failure:
 | 429    | `RATE_LIMITED`                                    |
 | 500    | `INTERNAL_ERROR`                                  |
 
-All routes except health are limited to 300 requests per minute per IP address.
+All routes except health are limited to 300 requests per minute per signed-in person, or per IP address when signed out.
 
 ## GET /api/health
 
@@ -46,14 +46,15 @@ Public. Returns 200 while PostgreSQL is reachable, otherwise 503.
 
 The session is a JWT in the httpOnly cookie `taskflow_session`, valid for 7 days. State-changing requests that carry an `Origin` header must come from `CLIENT_ORIGIN`.
 
-| Endpoint                    | Body                             | Result                              |
-| --------------------------- | -------------------------------- | ----------------------------------- |
-| `POST /api/auth/register`   | `name`, `email`, `password`      | 201 `{ user }`, starts a session    |
-| `POST /api/auth/login`      | `email`, `password`              | 200 `{ user }`, starts a session    |
-| `POST /api/auth/logout`     |                                  | 204                                 |
-| `GET /api/auth/me`          |                                  | 200 `{ user }`                      |
-| `PATCH /api/auth/me`        | `name`, `avatar` (any)           | 200 `{ user }`                      |
-| `PUT /api/auth/me/password` | `currentPassword`, `newPassword` | 200 `{ user }`, ends other sessions |
+| Endpoint                     | Body                             | Result                                |
+| ---------------------------- | -------------------------------- | ------------------------------------- |
+| `POST /api/auth/register`    | `name`, `email`, `password`      | 201 `{ user }`, starts a session      |
+| `POST /api/auth/login`       | `email`, `password`              | 200 `{ user }`, starts a session      |
+| `POST /api/auth/logout`      |                                  | 204                                   |
+| `GET /api/auth/me`           |                                  | 200 `{ user }`                        |
+| `GET /api/auth/socket-token` |                                  | 200 `{ token }`, valid for 60 seconds |
+| `PATCH /api/auth/me`         | `name`, `avatar` (any)           | 200 `{ user }`                        |
+| `PUT /api/auth/me/password`  | `currentPassword`, `newPassword` | 200 `{ user }`, ends other sessions   |
 
 - Passwords: at least 8 characters and at most 72 bytes.
 - `avatar`: `teal`, `sky`, `violet`, `rose`, `amber` or `slate`.
@@ -100,6 +101,7 @@ Owners, admins and managers of the team can open and manage every project in it.
 | `GET /api/projects/:projectId`                    | Can open              |                                                                               |
 | `PATCH /api/projects/:projectId`                  | Can manage            | Any project field except `teamId`                                             |
 | `DELETE /api/projects/:projectId`                 | Owner, admin          |                                                                               |
+| `GET /api/projects/:projectId/activity`           | Can open              | `cursor`, `limit`                                                             |
 | `GET /api/projects/:projectId/members`            | Can open              |                                                                               |
 | `POST /api/projects/:projectId/members`           | Can manage            | `userId`, `role`                                                              |
 | `PATCH /api/projects/:projectId/members/:userId`  | Can manage            | `role`                                                                        |
@@ -163,3 +165,35 @@ A session is required. Plans are private to the person who requested them.
 | 422    | `AI_BLOCKED`          | Google declined the request                                 |
 | 502    | `AI_INVALID_RESPONSE` | The answer was cut off or did not match the expected format |
 | 502    | `AI_FAILED`           | Any other refusal                                           |
+
+## Notifications
+
+People see and change only their own.
+
+| Endpoint                            | Query                        | Result                                                  |
+| ----------------------------------- | ---------------------------- | ------------------------------------------------------- |
+| `GET /api/notifications`            | `unread`, `page`, `pageSize` | `{ notifications, unreadCount, page, pageSize, total }` |
+| `PATCH /api/notifications/:id/read` |                              | `{ unreadCount }`                                       |
+| `PATCH /api/notifications/read-all` |                              | `{ unreadCount }`                                       |
+
+Types: `TASK_ASSIGNED`, `TASK_COMMENTED`, `TASK_COMPLETED`, `TASK_DUE_SOON`, `TASK_OVERDUE`, `PROJECT_UPDATED`
+
+## Live events (Socket.IO)
+
+Connect with `auth: { token }` from `GET /api/auth/socket-token`. A refused connection fails with `UNAUTHORIZED`.
+
+| Sent by the page                      | Meaning                                                                                 |
+| ------------------------------------- | --------------------------------------------------------------------------------------- |
+| `project:join` (project id, callback) | Follow one project. Replies `{ ok: true }` or `{ ok: false, code }`. Limit: 60 a minute |
+| `project:leave`                       | Stop following                                                                          |
+
+| Sent by the server   | Content                                                                  |
+| -------------------- | ------------------------------------------------------------------------ |
+| `project:changed`    | `projectId`, `type`, `taskId`, `actorId`. Fetch the data through the API |
+| `notification:new`   | The notification                                                         |
+| `notifications:read` | `unreadCount`                                                            |
+| `access:changed`     | `projectIds` to join again, because the person's access changed          |
+
+Change types: `project.updated`, `project.deleted`, `members.changed`, `task.created`, `task.updated`, `task.moved`, `task.deleted`, `tasks.added`, `subtask.changed`, `comment.created`, `comment.deleted`
+
+Send the socket's id as `X-Socket-Id` with API requests to avoid being told about your own changes.

@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
 import { deleteTask, fetchTask, updateTask } from '../../api/tasks.js';
 import { useAsync } from '../../hooks/useAsync.js';
-import { useForm } from '../../hooks/useForm.js';
+import { useLiveEvent } from '../../hooks/useLive.js';
+import { useStoredForm } from '../../hooks/useStoredForm.js';
 import { formatTime } from '../../lib/format.js';
 import { toPayload } from '../../lib/work.js';
 import Alert from '../ui/Alert.jsx';
@@ -27,18 +28,10 @@ const toFormValues = (task) => ({
 function TaskForm({ task, members, onChange, onDelete }) {
   const { canManage, canContribute } = task.permissions;
   const [saved, setSaved] = useState(false);
-  const stored = toFormValues(task);
-
-  const form = useForm(stored, async (values) => {
+  const form = useStoredForm(toFormValues(task), async (changes) => {
     setSaved(false);
-    // Sending only what changed avoids undoing someone else's edit to another field.
-    const changes = Object.fromEntries(
-      Object.entries(values).filter(([name, value]) => value !== stored[name]),
-    );
-    if (Object.keys(changes).length > 0) {
-      await updateTask(task.id, toPayload(changes));
-      onChange();
-    }
+    await updateTask(task.id, toPayload(changes));
+    onChange();
     setSaved(true);
   });
 
@@ -74,8 +67,14 @@ function TaskForm({ task, members, onChange, onDelete }) {
 
 export default function TaskDialog({ taskId, members, onChange, onClose }) {
   const load = useCallback(() => fetchTask(taskId), [taskId]);
-  const { loading, data: task, error, reload } = useAsync(load);
+  const { loading, data: task, error, reload, refresh } = useAsync(load);
   const [deleting, setDeleting] = useState(false);
+  useLiveEvent('connect', refresh);
+  // Changes to people have no task id, but may have unassigned this one.
+  useLiveEvent(
+    'project:changed',
+    (event) => (!event.taskId || event.taskId === taskId) && refresh(),
+  );
   const changed = () => {
     reload();
     onChange();

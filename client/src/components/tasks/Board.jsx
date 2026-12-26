@@ -137,7 +137,8 @@ export default function Board({ tasks, canCreate, canMove, onOpen, onCreate, onM
   const handleDragEnd = ({ active, over }) => {
     const status = over && columnOf(over.id);
     reset();
-    if (!status) return;
+    // A teammate may have deleted the card while it was being dragged.
+    if (!status || !byId.has(active.id)) return;
     const current = columns[status];
     const from = current.indexOf(active.id);
     const to = current.includes(over.id) ? current.indexOf(over.id) : current.length - 1;

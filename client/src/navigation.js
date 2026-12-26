@@ -35,8 +35,6 @@ export const navigation = [
     path: '/notifications',
     label: 'Notifications',
     icon: Bell,
-    phase: 5,
-    summary: 'Assignments, comments and deadline reminders, updated live.',
   },
   { path: '/settings', label: 'Settings', icon: Settings },
 ];

@@ -5,7 +5,7 @@ Items marked _(planned)_ are decided but not built yet.
 ## Overview
 
 ```
-Browser (React) --/api--> Express --Prisma--> PostgreSQL   (source of truth)
+Browser (React) --/api and /socket.io--> Express and Socket.IO --Prisma--> PostgreSQL   (source of truth)
                              |------ioredis--> Redis        (optional)
                              '------HTTPS----> Gemini       (optional)
 ```
@@ -21,14 +21,14 @@ One npm-workspaces repository: `client/` (React), `server/` (Express and Prisma)
 
 ## Key decisions
 
-| Decision                                    | Reason                                                                                                         |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| JWT in an httpOnly cookie                   | JavaScript cannot read it. The same-origin rewrite keeps it a first-party cookie even though the hosts differ. |
-| `User.tokenVersion`                         | Lets the server revoke issued tokens, for example after a password change.                                     |
-| Short-lived socket token _(planned)_        | Sockets connect directly to the API host, where the cookie is not sent.                                        |
-| Redis is optional                           | The client fails fast and reconnects in the background. PostgreSQL holds all durable data.                     |
-| Scheduled job instead of BullMQ _(planned)_ | BullMQ's background polling would consume a free Redis quota. Reminders need only a periodic scan.             |
-| Prisma pinned to 7.10.1                     | When chosen, `prisma` 8 had no matching stable `@prisma/client` 8.                                             |
+| Decision                        | Reason                                                                                                         |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| JWT in an httpOnly cookie       | JavaScript cannot read it. The same-origin rewrite keeps it a first-party cookie even though the hosts differ. |
+| `User.tokenVersion`             | Lets the server revoke issued tokens, for example after a password change.                                     |
+| Short-lived socket token        | Sockets connect directly to the API host, where the cookie is not sent.                                        |
+| Redis is optional               | The client fails fast and reconnects in the background. PostgreSQL holds all durable data.                     |
+| Scheduled job instead of BullMQ | BullMQ's background polling would consume a free Redis quota. Reminders need only a periodic scan.             |
+| Prisma pinned to 7.10.1         | When chosen, `prisma` 8 had no matching stable `@prisma/client` 8.                                             |
 
 ## Security
 
@@ -80,7 +80,39 @@ Tasks have no phase or dependency fields yet, so both are written into the task 
 
 `server/src/services/access.js` is the only place that decides who can open or manage a project. List queries use the same rules as a database filter.
 
+## Live updates
+
+1. `changeProject` in `server/src/services/events.js` runs a change, its activity entry and its notifications in one transaction.
+2. After the commit it clears the cached counts and emits `project:changed` to the project's room. The event says what changed, not its content. Open pages fetch the new data through the normal API and its permission checks.
+3. Saved notifications go to each recipient's own room, so they appear on any page.
+
+**Access.** A socket signs in with a 60-second token from `GET /api/auth/socket-token` and checks `tokenVersion`. It joins one project room at a time, after `getProjectAccess` allows it, and the check runs again after joining. Removing someone, lowering their role or deleting the project empties the room at once. Changing the password disconnects that person's sockets.
+
+**Reconnecting.** A page rejoins its room and reloads after every connection, so changes missed while offline appear. The tab that made a change sends `X-Socket-Id` and is not told about it.
+
+**Editing together.** Forms save only the fields a person changed. Teammates' changes fill the fields they have not touched (`client/src/hooks/useStoredForm.js`).
+
+## Notifications and reminders
+
+| Event                                      | Who is told                 |
+| ------------------------------------------ | --------------------------- |
+| Task assigned                              | New assignee                |
+| Comment                                    | Assignee                    |
+| Task completed                             | Creator and assignee        |
+| Project status or deadline changed         | Project members             |
+| Added to a project, or the project deleted | That person, or its members |
+| Due today or tomorrow, or overdue          | Assignee                    |
+
+People are never told about their own actions, and only people who can still open the project are told. Tasks added from an AI plan do not notify anyone.
+
+Reminders run at startup and every 15 minutes in `server/src/services/reminders.js`. A unique `dedupeKey` (kind, task, due date, assignee) means each is sent once, even with several servers. `APP_TIMEZONE` decides when a day starts, for everyone.
+
 ## Redis usage
 
-- **Now:** rate-limit counters (`rl:<name>:<ip>`), falling back to process memory.
-- **Planned:** dashboard cache with invalidation, and the Socket.IO adapter.
+| Use                                                   | When Redis is down                           |
+| ----------------------------------------------------- | -------------------------------------------- |
+| Rate-limit counters (`rl:<name>:<person or address>`) | Counted in process memory                    |
+| Task counts per project (`cache:task-counts:...`)     | Counted in PostgreSQL                        |
+| Socket.IO adapter, for several server instances       | Each instance still reaches its own visitors |
+
+Cached counts last 60 seconds and are replaced after every project change. Each value is stored under a version that changes on invalidation, so a slow reader cannot restore old data.

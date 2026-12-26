@@ -42,7 +42,7 @@ team.patch('/', requireCapability('team:update'), async (req, res) => {
 });
 
 team.delete('/', requireCapability('team:delete'), async (req, res) => {
-  await prisma.team.delete({ where: { id: req.membership.teamId } });
+  await teams.deleteTeam(req.membership);
   res.status(204).end();
 });
 

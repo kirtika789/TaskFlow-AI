@@ -14,3 +14,5 @@ export const addProjectMember = (id, input) => api.post(`/projects/${id}/members
 export const changeProjectRole = (id, userId, role) =>
   api.patch(`/projects/${id}/members/${userId}`, { role });
 export const removeProjectMember = (id, userId) => api.delete(`/projects/${id}/members/${userId}`);
+export const fetchActivity = (id, cursor) =>
+  api.get(`/projects/${id}/activity`, { params: { cursor } }).then((r) => r.data.data);

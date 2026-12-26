@@ -44,6 +44,7 @@ export function useForm(initial, onSubmit) {
     values,
     field,
     setValue,
+    setValues,
     handleSubmit,
     formError,
     busy,

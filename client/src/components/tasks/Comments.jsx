@@ -3,6 +3,7 @@ import { getErrorMessage } from '../../api/client.js';
 import { createComment, deleteComment, fetchComments } from '../../api/tasks.js';
 import { useAsync } from '../../hooks/useAsync.js';
 import { useAuth } from '../../hooks/useAuth.js';
+import { useLiveEvent } from '../../hooks/useLive.js';
 import { formatTime } from '../../lib/format.js';
 import Alert from '../ui/Alert.jsx';
 import Avatar from '../ui/Avatar.jsx';
@@ -14,10 +15,31 @@ const FORMER_MEMBER = { name: 'Deleted user', avatar: 'slate' };
 export default function Comments({ task, onChange }) {
   const { user } = useAuth();
   const load = useCallback(() => fetchComments(task.id), [task.id]);
-  const { loading, data, error, reload, setData } = useAsync(load);
+  const { loading, data, error, reload, refresh, setData } = useAsync(load);
   const [content, setContent] = useState('');
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(null);
+
+  /** Adds new comments on top, keeping any older ones this person has opened. */
+  const addNewest = async () => {
+    try {
+      const newest = await fetchComments(task.id);
+      setData((current) => {
+        if (!current) return newest;
+        const known = new Set(current.comments.map((comment) => comment.id));
+        const added = newest.comments.filter((comment) => !known.has(comment.id));
+        return { ...current, comments: [...added, ...current.comments] };
+      });
+    } catch {
+      // The next live update or reopening the task shows them.
+    }
+  };
+  useLiveEvent('connect', refresh);
+  useLiveEvent('project:changed', (event) => {
+    if (event.taskId !== task.id) return;
+    if (event.type === 'comment.created') addNewest();
+    if (event.type === 'comment.deleted') refresh();
+  });
 
   const run = async (action) => {
     setBusy(true);
@@ -35,7 +57,14 @@ export default function Comments({ task, onChange }) {
     event.preventDefault();
     run(async () => {
       const comment = await createComment(task.id, content);
-      setData((current) => ({ ...current, comments: [comment, ...current.comments] }));
+      setData((current) => ({
+        ...current,
+        comments: [
+          comment,
+          // A live update may have brought it already.
+          ...current.comments.filter((other) => other.id !== comment.id),
+        ],
+      }));
       setContent('');
       onChange();
     });
