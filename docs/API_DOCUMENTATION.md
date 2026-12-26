@@ -134,3 +134,32 @@ Owners, admins and managers of the team can open and manage every project in it.
 - `beforeId` is the task the moved one should sit above. Leave it out to place the task last. A task that is no longer in that column returns 409.
 - Tasks can be assigned only to project members.
 - Comments are newest first. Pass `nextCursor` as `cursor` for older ones.
+
+## AI assistant
+
+A session is required. Plans are private to the person who requested them.
+
+| Endpoint                         | Body or query                                            | Result                             |
+| -------------------------------- | -------------------------------------------------------- | ---------------------------------- |
+| `GET /api/ai/status`             |                                                          | `{ configured }`                   |
+| `POST /api/ai/task-breakdown`    | `prompt` (10 to 4000 characters), `projectId` (optional) | 201 `{ generation }`               |
+| `GET /api/ai/history`            | `page`, `pageSize`                                       | `{ items, page, pageSize, total }` |
+| `GET /api/ai/history/:id`        |                                                          | `{ generation }`                   |
+| `POST /api/ai/history/:id/tasks` | `projectId`, `tasks`                                     | 201 `{ generation, addedCount }`   |
+
+- Generating a plan never creates tasks. Only the last endpoint does, for the suggestions sent to it. It adds all of them or none.
+- Each item in `tasks` has the suggestion's `key`, plus `title`, `description`, `priority` and `estimatedHours`, which may be edited. A suggestion can be added once (409 afterwards).
+- Adding tasks requires permission to manage the project.
+- Limit: 20 generations per person per hour.
+- Generating can take over a minute, because a backup model may be tried.
+
+| Status | Code                  | Meaning                                                     |
+| ------ | --------------------- | ----------------------------------------------------------- |
+| 503    | `AI_NOT_CONFIGURED`   | No API key is set                                           |
+| 503    | `AI_KEY_REJECTED`     | Google rejected the key                                     |
+| 429    | `AI_RATE_LIMITED`     | Google's free limit was reached                             |
+| 503    | `AI_UNAVAILABLE`      | Google is overloaded or unreachable                         |
+| 504    | `AI_TIMEOUT`          | No answer in time                                           |
+| 422    | `AI_BLOCKED`          | Google declined the request                                 |
+| 502    | `AI_INVALID_RESPONSE` | The answer was cut off or did not match the expected format |
+| 502    | `AI_FAILED`           | Any other refusal                                           |

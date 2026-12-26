@@ -129,22 +129,28 @@ async function findPosition(tx, { projectId, status, taskId, beforeId }) {
 const completionFor = (status, current) =>
   status === 'DONE' ? (current?.completedAt ?? new Date()) : null;
 
-export function createTask({ userId, projectId }, input) {
+/** Requires the project lock. */
+export async function insertTask(tx, { userId, projectId }, input) {
+  return tx.task.create({
+    data: {
+      ...input,
+      startDate: toDate(input.startDate),
+      dueDate: toDate(input.dueDate),
+      projectId,
+      createdBy: userId,
+      completedAt: completionFor(input.status),
+      position: await findPosition(tx, { projectId, status: input.status }),
+    },
+  });
+}
+
+export function createTask(access, input) {
+  const { userId, projectId } = access;
   assertDateOrder(input);
   return prisma.$transaction(async (tx) => {
     await lockProject(tx, projectId);
     await assertAssignable(tx, projectId, input.assigneeId);
-    const task = await tx.task.create({
-      data: {
-        ...input,
-        startDate: toDate(input.startDate),
-        dueDate: toDate(input.dueDate),
-        projectId,
-        createdBy: userId,
-        completedAt: completionFor(input.status),
-        position: await findPosition(tx, { projectId, status: input.status }),
-      },
-    });
+    const task = await insertTask(tx, access, input);
     await recordActivity(tx, {
       userId,
       projectId,

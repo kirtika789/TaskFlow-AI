@@ -29,6 +29,7 @@ const schema = z.object({
   JWT_SECRET: z.string({ error: 'is required' }).min(32, 'must be at least 32 characters'),
   GEMINI_API_KEY: z.preprocess(blankToUndefined, z.string().optional()),
   GEMINI_MODEL: z.preprocess(blankToUndefined, z.string().default('gemini-3.8-flash')),
+  GEMINI_FALLBACK_MODEL: z.preprocess(blankToUndefined, z.string().default('gemini-3.6-flash')),
 });
 
 /** Validates configuration. Error messages name the variable but never print its value. */

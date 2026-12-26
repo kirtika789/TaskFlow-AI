@@ -3,6 +3,7 @@ import AppLayout from './components/layout/AppLayout.jsx';
 import AuthLayout from './components/layout/AuthLayout.jsx';
 import { GuestOnly, RequireAuth } from './components/layout/RouteGuards.jsx';
 import { navigation } from './navigation.js';
+import Assistant from './pages/Assistant.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Invite from './pages/Invite.jsx';
 import Login from './pages/Login.jsx';
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="/projects" element={<Projects />} />
           <Route path="/projects/:projectId" element={<ProjectDetail />} />
           <Route path="/tasks" element={<MyTasks />} />
+          <Route path="/assistant" element={<Assistant />} />
           <Route path="/teams" element={<Teams />} />
           <Route path="/teams/:teamId" element={<TeamDetail />} />
           <Route path="/settings" element={<Settings />} />

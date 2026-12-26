@@ -21,8 +21,11 @@ export function getErrorMessage(error) {
   return 'The server could not be reached. Check that the API is running.';
 }
 
-/** Validation messages from the API, keyed by field name. */
+/** Validation messages from the API, keyed by field name. Keeps the first one per field. */
 export function getFieldErrors(error) {
-  const details = error.response?.data?.error?.details ?? [];
-  return Object.fromEntries(details.filter((item) => item.field).map((d) => [d.field, d.message]));
+  const messages = {};
+  for (const { field, message } of error.response?.data?.error?.details ?? []) {
+    if (field) messages[field] ??= message;
+  }
+  return messages;
 }

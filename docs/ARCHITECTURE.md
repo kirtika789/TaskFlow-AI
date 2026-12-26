@@ -7,7 +7,7 @@ Items marked _(planned)_ are decided but not built yet.
 ```
 Browser (React) --/api--> Express --Prisma--> PostgreSQL   (source of truth)
                              |------ioredis--> Redis        (optional)
-                             '------HTTPS----> Gemini       (planned)
+                             '------HTTPS----> Gemini       (optional)
 ```
 
 One npm-workspaces repository: `client/` (React), `server/` (Express and Prisma) and `docs/`.
@@ -50,18 +50,31 @@ One npm-workspaces repository: `client/` (React), `server/` (Express and Prisma)
 
 Fields added to the original specification:
 
-| Field                    | Purpose                                                       |
-| ------------------------ | ------------------------------------------------------------- |
-| `Task.startDate`         | Required by the task features but missing from the model list |
-| `Task.completedAt`       | Weekly productivity trends                                    |
-| `Notification.dedupeKey` | A unique key that stops duplicate deadline reminders          |
-| `User.tokenVersion`      | Token revocation                                              |
+| Field                          | Purpose                                                       |
+| ------------------------------ | ------------------------------------------------------------- |
+| `Task.startDate`               | Required by the task features but missing from the model list |
+| `Task.completedAt`             | Weekly productivity trends                                    |
+| `Notification.dedupeKey`       | A unique key that stops duplicate deadline reminders          |
+| `User.tokenVersion`            | Token revocation                                              |
+| `AIHistory.model`, `errorCode` | Which model answered, or why it failed                        |
+| `AIHistory.addedKeys`          | Stops a suggestion being added twice                          |
 
 ## Board ordering
 
 `Task.position` is fractional. A moved card gets the midpoint between its new neighbours, so a move normally updates one row. When repeated inserts leave no room, the column is renumbered.
 
 Creating, editing and moving tasks takes a row lock on the project first. Simultaneous moves in one project run one after another, and other projects are unaffected. The browser moves the card immediately, then reloads the saved order, which also puts the card back if saving failed.
+
+## AI task breakdown
+
+1. The backend sends the idea to Gemini with a JSON Schema and asks for a structured answer. The key stays on the server.
+2. If `GEMINI_MODEL` is overloaded, rate limited or too slow, `GEMINI_FALLBACK_MODEL` is tried once. The model that answered is recorded and shown.
+3. The answer is checked against the same schema, trimmed, and given our own task keys. Anything that does not fit is an error, never a partial plan.
+4. The result, or the failure, is saved in `AIHistory`.
+5. The user edits, approves or rejects each suggestion. Every suggestion starts undecided.
+6. Approved tasks are created in one transaction. A row lock and `addedKeys` prevent duplicates.
+
+Tasks have no phase or dependency fields yet, so both are written into the task description.
 
 ## Access rules
 

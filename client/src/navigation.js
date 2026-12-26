@@ -23,13 +23,7 @@ export const navigation = [
     phase: 6,
     summary: 'A month view of task and project due dates.',
   },
-  {
-    path: '/assistant',
-    label: 'AI Assistant',
-    icon: Sparkles,
-    phase: 4,
-    summary: 'Describe an idea, review the suggested tasks, and add the ones you approve.',
-  },
+  { path: '/assistant', label: 'AI Assistant', icon: Sparkles },
   {
     path: '/analytics',
     label: 'Analytics',

@@ -21,20 +21,22 @@ Render's documentation does not say whether a payment method is needed to create
 - **Cookies:** the frontend host rewrites `/api/*` to the backend, so the login cookie stays first-party.
 - **Sockets:** they connect directly to the backend with a short-lived token.
 - **Reminders:** they cannot run while the backend sleeps. The job will catch up at startup, and a free external scheduler will also trigger it.
+- **AI requests:** they can take over a minute, so check the time limit of the frontend host's rewrite.
 - **Files:** Render's disk is temporary, so nothing durable may be stored there.
 - **Memurai Developer** is licensed for development only and must not be used in production.
 
 ## Backend environment variables
 
-| Variable         | Production value                               |
-| ---------------- | ---------------------------------------------- |
-| `NODE_ENV`       | `production`                                   |
-| `PORT`           | Set by the host                                |
-| `CLIENT_ORIGIN`  | The public frontend URL                        |
-| `DATABASE_URL`   | Neon connection string                         |
-| `REDIS_URL`      | Upstash `rediss://` URL                        |
-| `JWT_SECRET`     | A new random value, different from development |
-| `GEMINI_API_KEY` | Google AI Studio key                           |
-| `GEMINI_MODEL`   | `gemini-3.8-flash`                             |
+| Variable                | Production value                               |
+| ----------------------- | ---------------------------------------------- |
+| `NODE_ENV`              | `production`                                   |
+| `PORT`                  | Set by the host                                |
+| `CLIENT_ORIGIN`         | The public frontend URL                        |
+| `DATABASE_URL`          | Neon connection string                         |
+| `REDIS_URL`             | Upstash `rediss://` URL                        |
+| `JWT_SECRET`            | A new random value, different from development |
+| `GEMINI_API_KEY`        | Google AI Studio key                           |
+| `GEMINI_MODEL`          | `gemini-3.8-flash`                             |
+| `GEMINI_FALLBACK_MODEL` | `gemini-3.6-flash`                             |
 
 Enter these in the host's dashboard. Never commit them.

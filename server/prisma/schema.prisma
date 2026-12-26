@@ -273,6 +273,11 @@ model AIHistory {
   prompt    String
   response  Json?
   status    AIStatus
+  /// The model that produced the response, which may be the backup model.
+  model     String?  @db.VarChar(100)
+  errorCode String?  @db.VarChar(60)
+  /// Suggestions already turned into tasks, so none can be added twice.
+  addedKeys String[] @default([])
   createdAt DateTime @default(now()) @db.Timestamptz(3)
 
   user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)

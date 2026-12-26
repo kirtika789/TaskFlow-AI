@@ -16,6 +16,23 @@ $env:DATABASE_URL = "<your TEST_DATABASE_URL>"; npm run db:deploy; Remove-Item E
 
 The shared rate-limit test is skipped when Redis is not running.
 
+## Results: phase 4 (26 December 2026)
+
+115 of 115 automated tests passed, using a stand-in for Gemini that returns response formats copied from real calls. The browser run in Edge used the real Gemini API and passed all 10 checks.
+
+| Area            | Checked                                                                           | Method                  |
+| --------------- | --------------------------------------------------------------------------------- | ----------------------- |
+| Real generation | "An online shopping website for handmade gifts" gave a usable multi-phase plan    | Edge, real API          |
+| Bad answers     | Not JSON, cut off, wrong shape, unknown priority, no tasks, too many tasks, empty | Automated               |
+| Failures        | Rate limit, overload, rejected key, blocked, timeout, network error, missing key  | Automated               |
+| Backup model    | Used when the first is overloaded, and reported truthfully                        | Automated, real API     |
+| Approval        | Only approved tasks added, with edits, once, all or none; simultaneous approvals  | Automated, Edge         |
+| Access          | Plans are private; adding needs permission to manage the project                  | Automated               |
+| Limits          | 20 generations per person per hour                                                | Automated               |
+| Failure screen  | Error shown, idea kept, no plan displayed                                         | Edge, simulated failure |
+
+`gemini-3.8-flash` was overloaded during every real call, so a successful answer from it has not been seen yet.
+
 ## Results: phase 3 (26 December 2026)
 
 89 of 89 automated tests passed. A two-user browser run in Edge passed all 32 checks.
@@ -67,6 +84,6 @@ These tests found one bug, now fixed: managers could remove members.
 
 ## Not tested yet
 
-- AI, sockets and notifications: not built yet
+- Sockets and notifications: not built yet
 - Dragging by touch on a real phone or tablet
 - Browsers other than Edge, screen readers, and load
