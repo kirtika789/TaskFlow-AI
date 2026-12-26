@@ -1,3 +1,5 @@
+import { localToday } from './calendar.js';
+
 /** Labels and colours shared by every project and task view. */
 export const PROJECT_STATUSES = {
   PLANNING: { label: 'Planning', dot: 'bg-sky-600' },
@@ -44,9 +46,7 @@ export const sortTasks = (tasks, sort) => [...tasks].sort(comparers[sort]);
 
 export function isOverdue({ dueDate, status }) {
   if (!dueDate || status === 'DONE' || status === 'COMPLETED') return false;
-  const now = new Date();
-  const local = new Date(now.getTime() - now.getTimezoneOffset() * 60_000);
-  return dueDate < local.toISOString().slice(0, 10);
+  return dueDate < localToday();
 }
 
 /** Form inputs hold strings; the API expects null for "not set" and a number for hours. */

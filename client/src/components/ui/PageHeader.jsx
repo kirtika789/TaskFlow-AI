@@ -1,4 +1,16 @@
+import { useEffect } from 'react';
+
+const APP_NAME = 'TaskFlow AI';
+
+/** Also names the browser tab. */
 export default function PageHeader({ title, description, actions }) {
+  useEffect(() => {
+    document.title = `${title} · ${APP_NAME}`;
+    return () => {
+      document.title = APP_NAME;
+    };
+  }, [title]);
+
   return (
     <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div>

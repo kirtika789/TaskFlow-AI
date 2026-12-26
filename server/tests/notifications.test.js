@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { localDate } from '../src/lib/dates.js';
 import { prisma } from '../src/lib/prisma.js';
-import { localDate, sendReminders } from '../src/services/reminders.js';
+import { sendReminders } from '../src/services/reminders.js';
 import { createSandbox } from './helpers.js';
 
 const sandbox = createSandbox();

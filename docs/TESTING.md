@@ -16,6 +16,22 @@ $env:DATABASE_URL = "<your TEST_DATABASE_URL>"; npm run db:deploy; Remove-Item E
 
 Start Redis first: the cache tests need it, and the shared rate-limit test is skipped without it.
 
+## Results: phase 6 (27 December 2026)
+
+159 of 159 automated tests passed, and all browser checks in Edge passed.
+
+| Area             | Checked                                                                       | Method          |
+| ---------------- | ----------------------------------------------------------------------------- | --------------- |
+| Analytics        | Totals, status, priority, people, weeks and overdue against known data        | Automated, Edge |
+| Analytics access | Only visible projects counted, even from a warm cache; other projects refused | Automated, Edge |
+| Calendar         | Ranges, access, only my tasks, busy days, project deadlines, phone list       | Automated, Edge |
+| Search           | Case, order, access, keyboard use                                             | Automated, Edge |
+| Times            | Exact moment stored whatever the database time zone                           | Automated       |
+| Layout           | 12 pages without sideways scrolling on phone, tablet and desktop sizes        | Edge            |
+| Failures         | A page that cannot be downloaded shows a message and keeps the menu           | Edge            |
+
+The time test was added after a bug was found: times were saved 5 hours 30 minutes early when PostgreSQL ran in India time.
+
 ## Results: phase 5 (26 December 2026)
 
 150 of 150 automated tests passed. Two runs in Edge with two people signed in passed all 40 checks.

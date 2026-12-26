@@ -8,7 +8,7 @@ import { createNotifications, deliver } from './notifications.js';
  * fetch that themselves, through the normal permission checks.
  */
 export async function publish({ userId, projectId, socketId }, { type, taskId }) {
-  await invalidate('task-counts', projectId);
+  await Promise.all([invalidate('task-counts', projectId), invalidate('analytics', projectId)]);
   const payload = { projectId, type, taskId, actorId: userId };
   emitToProject(projectId, 'project:changed', payload, socketId);
 }

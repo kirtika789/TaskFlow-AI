@@ -1,15 +1,10 @@
-import { env } from '../config/env.js';
-import { formatDay, fromDate, toDate } from '../lib/dates.js';
+import { formatDay, fromDate, localDate, toDate } from '../lib/dates.js';
 import { logger } from '../lib/logger.js';
 import { prisma } from '../lib/prisma.js';
 import { deliver } from './notifications.js';
 
 const EVERY_MS = 15 * 60_000;
 const BATCH = 500;
-
-/** Today's calendar date where the team works, as "YYYY-MM-DD". */
-export const localDate = (now, timeZone = env.APP_TIMEZONE) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone, dateStyle: 'short' }).format(now);
 
 function describe(task, today) {
   const due = fromDate(task.dueDate);

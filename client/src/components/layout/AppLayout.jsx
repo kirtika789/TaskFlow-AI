@@ -1,5 +1,5 @@
 import { Menu } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { Suspense, useCallback, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import LiveProvider from '../../context/LiveContext.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
@@ -7,6 +7,9 @@ import { useLive } from '../../hooks/useLive.js';
 import { navigation } from '../../navigation.js';
 import NotificationBell from '../notifications/NotificationBell.jsx';
 import Toast from '../notifications/Toast.jsx';
+import { Loading } from '../ui/States.jsx';
+import GlobalSearch from './GlobalSearch.jsx';
+import PageBoundary from './PageBoundary.jsx';
 import UserMenu from './UserMenu.jsx';
 import { DesktopSidebar, MobileSidebar } from './Sidebar.jsx';
 
@@ -52,19 +55,24 @@ function Layout() {
           <p className="truncate text-sm font-medium text-muted">
             {current?.label ?? 'TaskFlow AI'}
           </p>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             {paused && (
               <p role="status" className="text-xs text-muted">
                 Live updates paused
               </p>
             )}
+            <GlobalSearch />
             <NotificationBell />
             <UserMenu />
           </div>
         </header>
         <main id="main" tabIndex={-1} className="flex-1 px-4 py-6 outline-none sm:px-6 lg:p-8">
           <div className="mx-auto max-w-6xl">
-            <Outlet />
+            <PageBoundary key={pathname}>
+              <Suspense fallback={<Loading />}>
+                <Outlet />
+              </Suspense>
+            </PageBoundary>
           </div>
         </main>
       </div>

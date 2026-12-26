@@ -9,7 +9,9 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { originCheck } from './middleware/originCheck.js';
 import { createLimiter } from './middleware/rateLimit.js';
 import { aiRouter } from './routes/ai.js';
+import { analyticsRouter } from './routes/analytics.js';
 import { authRouter } from './routes/auth.js';
+import { calendarRouter, searchRouter } from './routes/discovery.js';
 import { healthRouter } from './routes/health.js';
 import { invitationsRouter } from './routes/invitations.js';
 import { notificationsRouter } from './routes/notifications.js';
@@ -46,6 +48,9 @@ export function createApp() {
   app.use('/api/tasks', tasksRouter);
   app.use('/api/ai', aiRouter);
   app.use('/api/notifications', notificationsRouter);
+  app.use('/api/analytics', analyticsRouter);
+  app.use('/api/calendar', calendarRouter);
+  app.use('/api/search', searchRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

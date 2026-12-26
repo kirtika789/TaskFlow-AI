@@ -111,6 +111,9 @@ function ProjectView({ projectId }) {
         <Link to={`/teams/${project.team.id}`} className="text-xs text-muted hover:text-ink">
           {project.team.name}
         </Link>
+        <Link to={`/analytics?project=${projectId}`} className="text-xs text-muted hover:text-ink">
+          Analytics
+        </Link>
         <div className="w-full sm:ml-auto sm:w-64">
           <ProgressBar project={project} />
         </div>

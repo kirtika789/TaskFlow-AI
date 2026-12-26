@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { changePassword, updateProfile } from '../api/auth.js';
+import SystemStatus from '../components/layout/SystemStatus.jsx';
 import Alert from '../components/ui/Alert.jsx';
 import Avatar, { AVATAR_COLORS } from '../components/ui/Avatar.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -99,6 +100,9 @@ export default function Settings() {
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <ProfileForm />
         <PasswordForm />
+      </div>
+      <div className="mt-8">
+        <SystemStatus />
       </div>
     </>
   );

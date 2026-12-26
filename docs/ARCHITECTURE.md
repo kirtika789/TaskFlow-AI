@@ -107,12 +107,24 @@ People are never told about their own actions, and only people who can still ope
 
 Reminders run at startup and every 15 minutes in `server/src/services/reminders.js`. A unique `dedupeKey` (kind, task, due date, assignee) means each is sent once, even with several servers. `APP_TIMEZONE` decides when a day starts, for everyone.
 
+## Analytics
+
+`server/src/services/analytics.js` counts tasks per project in PostgreSQL, caches each project's counts, then adds up only the projects the person can open. One cache entry serves everyone without showing anyone more than they may see.
+
+- Weeks start on Monday in `APP_TIMEZONE`. Completed weeks use `Task.completedAt`, which is cleared if a task is reopened.
+- Completed work is credited to the current assignee.
+- Chart colours were checked for colour blindness and contrast. Every chart can be shown as a table.
+
+## Times
+
+Database connections run in UTC (`server/src/lib/prisma.js`). Prisma's adapter sends times without an offset, so any other connection time zone stores the wrong moment. `server/tests/time.test.js` guards this.
+
 ## Redis usage
 
-| Use                                                   | When Redis is down                           |
-| ----------------------------------------------------- | -------------------------------------------- |
-| Rate-limit counters (`rl:<name>:<person or address>`) | Counted in process memory                    |
-| Task counts per project (`cache:task-counts:...`)     | Counted in PostgreSQL                        |
-| Socket.IO adapter, for several server instances       | Each instance still reaches its own visitors |
+| Use                                                                                    | When Redis is down                           |
+| -------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Rate-limit counters (`rl:<name>:<person or address>`)                                  | Counted in process memory                    |
+| Task counts and analytics per project (`cache:task-counts:...`, `cache:analytics:...`) | Counted in PostgreSQL                        |
+| Socket.IO adapter, for several server instances                                        | Each instance still reaches its own visitors |
 
 Cached counts last 60 seconds and are replaced after every project change. Each value is stored under a version that changes on invalidation, so a slow reader cannot restore old data.

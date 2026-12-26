@@ -10,7 +10,6 @@ import {
   Users,
 } from 'lucide-react';
 
-/** `phase` marks a page that is not built yet. Remove it when the real page is routed. */
 export const navigation = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard },
   { path: '/projects', label: 'My Projects', icon: FolderKanban },
@@ -20,16 +19,12 @@ export const navigation = [
     path: '/calendar',
     label: 'Calendar',
     icon: CalendarDays,
-    phase: 6,
-    summary: 'A month view of task and project due dates.',
   },
   { path: '/assistant', label: 'AI Assistant', icon: Sparkles },
   {
     path: '/analytics',
     label: 'Analytics',
     icon: ChartColumn,
-    phase: 6,
-    summary: 'Completion, workload and weekly trends calculated from your real tasks.',
   },
   {
     path: '/notifications',

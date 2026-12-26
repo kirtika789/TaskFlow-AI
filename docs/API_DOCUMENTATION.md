@@ -197,3 +197,16 @@ Connect with `auth: { token }` from `GET /api/auth/socket-token`. A refused conn
 Change types: `project.updated`, `project.deleted`, `members.changed`, `task.created`, `task.updated`, `task.moved`, `task.deleted`, `tasks.added`, `subtask.changed`, `comment.created`, `comment.deleted`
 
 Send the socket's id as `X-Socket-Id` with API requests to avoid being told about your own changes.
+
+## Analytics, calendar and search
+
+All cover only projects the person can open.
+
+| Endpoint                                 | Query                                      | Result                                   |
+| ---------------------------------------- | ------------------------------------------ | ---------------------------------------- |
+| `GET /api/analytics/overview`            | `teamId` (optional)                        | `{ analytics }`                          |
+| `GET /api/analytics/projects/:projectId` |                                            | `{ analytics }`                          |
+| `GET /api/calendar`                      | `from`, `to` (up to 62 days apart), `mine` | `{ tasks, projects, truncated }`         |
+| `GET /api/search`                        | `q`                                        | `{ projects, tasks }`, at most 6 of each |
+
+`analytics` contains `totals`, `byStatus`, `byPriority`, `members`, `unassigned`, `weeks` (the last 8, starting on Mondays) and `projects`. The calendar returns at most 1000 tasks and sets `truncated` when there are more.
