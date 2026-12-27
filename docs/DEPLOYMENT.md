@@ -78,6 +78,6 @@ In Render, set `CLIENT_ORIGIN` to the Vercel address, without a slash at the end
 
 `render.yaml` sets `NODE_ENV`, `NODE_VERSION`, `APP_TIMEZONE` and a generated `JWT_SECRET`. `PORT` comes from Render. `TRUST_PROXY_HOPS`, `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL` have defaults in `server/.env.example`.
 
-## Known dependency warnings
+## Dependency overrides
 
-`npm audit --omit=dev` reports 4 high-severity entries, all from packages used by Prisma's command-line tool: `effect` and `mysql2`. The app uses PostgreSQL, not MySQL, and the tool runs only at build time and startup, not on visitors' input. The offered fix is a breaking upgrade to Prisma 8, which has not been made.
+Prisma 7.10.1 pins older versions of `effect` and `mysql2` that have known security problems. The root `package.json` overrides them with fixed versions, and `npm audit` reports nothing. Prisma has not tested this combination; migrations, a fresh database and all automated tests were checked with it. Do not run `npm audit fix --force`: it installs a new major version of Prisma.

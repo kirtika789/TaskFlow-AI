@@ -46,7 +46,7 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 - **AI limits:** `gemini-3.8-flash` was overloaded in every test on 26 December 2026, so the backup `gemini-3.6-flash` answered. A plan took about 40 seconds. Google does not publish the free request limits
 - **Limitations:** rejected AI suggestions are not remembered after a reload; suggested phases and dependencies are saved as text in the task description. No password reset or email verification (both need email, planned for version 2). Signing out clears the cookie but does not revoke a copied token; changing the password does
 - **Known bugs:** none. Times saved before the UTC fix were corrected in the local `taskflow` database on 27 December 2026
-- **Dependency warnings:** 4 high in Prisma's command-line tool; the fix is Prisma 8, a breaking upgrade that needs approval. See `docs/DEPLOYMENT.md`
+- **Dependency warnings:** none. `overrides` in the root `package.json` updates `effect` and `mysql2`, which Prisma 7.10.1 pins to older versions. Remove the overrides when a newer Prisma no longer needs them. npm ignores changed overrides while the old lock entries exist, so check `npm audit` after editing them; `npm ls` marks both as invalid, which is expected
 - **Testing:** see `docs/TESTING.md`
 
 ## D. Next tasks
