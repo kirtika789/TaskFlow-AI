@@ -243,3 +243,36 @@ describe('live notifications', () => {
     await received(member, 'notifications:read', read.body.data);
   });
 });
+
+describe('team changes', () => {
+  it('reach every member, and people who were just removed, but nobody else', async () => {
+    const [manager, member, outsider] = await Promise.all(
+      ['manager', 'member', 'outsider'].map((name) => live.connect(people[name])),
+    );
+    const teamUrl = `/api/teams/${team.id}`;
+    const count = (socket) =>
+      socket.events.filter((event) => event.name === 'team:changed' && event.teamId === team.id)
+        .length;
+    const { owner } = people;
+    const actions = [
+      () => owner.patch(teamUrl).send({ name: 'Crew 2' }),
+      () => owner.post(`${teamUrl}/invitations`).send({ email: 'x@example.test', role: 'MEMBER' }),
+      () => owner.post('/api/projects').send({ teamId: team.id, name: 'New' }),
+      () => owner.patch(`${teamUrl}/members/${id('manager')}`).send({ role: 'ADMIN' }),
+      () => owner.delete(`${teamUrl}/members/${id('member')}`),
+    ];
+    for (const [done, act] of actions.entries()) {
+      expect((await act()).status).toBeLessThan(300);
+      await waitFor(() => count(manager) === done + 1 && count(member) === done + 1, 'team event');
+    }
+    expect(manager.events.find((event) => event.name === 'team:changed')).toEqual({
+      name: 'team:changed',
+      teamId: team.id,
+    });
+    await owner.delete(teamUrl).expect(204);
+    await waitFor(() => count(manager) === actions.length + 1, 'team deletion');
+    await settle();
+    expect(count(member)).toBe(actions.length);
+    expect(outsider.events).toEqual([]);
+  });
+});

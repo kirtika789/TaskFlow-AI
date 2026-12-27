@@ -12,6 +12,7 @@ import RoleBadge from '../components/ui/RoleBadge.jsx';
 import { EmptyState, LoadError, Loading } from '../components/ui/States.jsx';
 import { useAsync } from '../hooks/useAsync.js';
 import { useForm } from '../hooks/useForm.js';
+import { useTeamChanges } from '../hooks/useLive.js';
 import { plural } from '../lib/format.js';
 
 function CreateTeamDialog({ onClose }) {
@@ -40,7 +41,8 @@ function CreateTeamDialog({ onClose }) {
 }
 
 export default function Teams() {
-  const { loading, data: teams, error, reload } = useAsync(fetchTeams);
+  const { loading, data: teams, error, reload, refresh } = useAsync(fetchTeams);
+  useTeamChanges(refresh);
   const [creating, setCreating] = useState(false);
   const createButton = (
     <Button onClick={() => setCreating(true)}>

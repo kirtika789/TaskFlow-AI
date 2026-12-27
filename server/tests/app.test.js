@@ -19,6 +19,13 @@ describe('API foundation', () => {
     expect(response.body.data.services).toMatchObject({ api: 'up', database: 'up' });
   });
 
+  it('has a health check that does not need the database', async () => {
+    const response = await request(app).get('/api/health/live');
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ data: { status: 'ok' } });
+    expect(response.headers['cache-control']).toBe('no-store');
+  });
+
   it('returns a JSON 404 for unknown routes', async () => {
     const response = await request(app).get('/api/nope');
     expect(response.status).toBe(404);

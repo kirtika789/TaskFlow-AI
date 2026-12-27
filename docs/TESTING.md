@@ -16,6 +16,20 @@ $env:DATABASE_URL = "<your TEST_DATABASE_URL>"; npm run db:deploy; Remove-Item E
 
 Start Redis first: the cache tests need it, and the shared rate-limit test is skipped without it.
 
+## Results: phase 7 (27 December 2026)
+
+161 of 161 automated tests passed. The production build then ran on a local computer, behind a stand-in for Vercel that applied the headers and routing in `vercel.json`. All 109 browser checks passed.
+
+| Area               | Checked                                                                                   | Method                     |
+| ------------------ | ----------------------------------------------------------------------------------------- | -------------------------- |
+| Earlier features   | Board, roles, live updates, notifications, Redis stopped, reconnecting, analytics, search | Edge, 95 checks            |
+| Other browsers     | Live teams, live board, mouse dragging, five pages without errors                         | Chrome, Firefox            |
+| Touch              | Hold and drag moves a card; a quick swipe scrolls                                         | Chrome, simulated touch    |
+| AI                 | A real plan of 12 tasks in 27 seconds, from the backup model                              | Edge, real API             |
+| Teams              | Members, invitations and new teams appear without a refresh                               | Automated, Chrome, Firefox |
+| Completed by       | Credit goes to the person who finished the task                                           | Automated                  |
+| Clean installation | Backend with production packages only; frontend install and build                         | Script                     |
+
 ## Results: phase 6 (27 December 2026)
 
 159 of 159 automated tests passed, and all browser checks in Edge passed.
@@ -116,6 +130,7 @@ These tests found one bug, now fixed: managers could remove members.
 
 ## Not tested yet
 
+- Anything on the online hosts
 - Live updates across several server instances at once
 - Dragging by touch on a real phone or tablet
-- Browsers other than Edge, screen readers, and load
+- Safari, screen readers, and load

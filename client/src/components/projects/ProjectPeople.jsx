@@ -4,6 +4,7 @@ import { getErrorMessage } from '../../api/client.js';
 import { addProjectMember, changeProjectRole, removeProjectMember } from '../../api/projects.js';
 import { fetchMembers } from '../../api/teams.js';
 import { useAsync } from '../../hooks/useAsync.js';
+import { useTeamChanges } from '../../hooks/useLive.js';
 import Alert from '../ui/Alert.jsx';
 import Avatar from '../ui/Avatar.jsx';
 import Button from '../ui/Button.jsx';
@@ -16,7 +17,8 @@ const ROLES = { LEAD: 'Lead', CONTRIBUTOR: 'Contributor' };
 
 function AddPerson({ project, members, onChange }) {
   const load = useCallback(() => fetchMembers(project.team.id), [project.team.id]);
-  const { loading, data, error, reload } = useAsync(load);
+  const { loading, data, error, reload, refresh } = useAsync(load);
+  useTeamChanges(refresh, project.team.id);
   const [userId, setUserId] = useState('');
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(null);

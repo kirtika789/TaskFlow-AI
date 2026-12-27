@@ -16,6 +16,14 @@ export function useLiveEvent(name, handler) {
   }, [socket, name]);
 }
 
+/** Runs `refresh` when a team changes, and after reconnecting. Without an id, for any team. */
+export function useTeamChanges(refresh, teamId) {
+  useLiveEvent('connect', refresh);
+  useLiveEvent('team:changed', (event) => {
+    if (!teamId || event.teamId === teamId) refresh();
+  });
+}
+
 /**
  * Follows one project while the page is open. `refresh` runs shortly after changes, so a burst
  * causes one reload, and after every (re)join, which picks up anything missed in between.

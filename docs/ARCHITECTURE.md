@@ -86,6 +86,8 @@ Tasks have no phase or dependency fields yet, so both are written into the task 
 2. After the commit it clears the cached counts and emits `project:changed` to the project's room. The event says what changed, not its content. Open pages fetch the new data through the normal API and its permission checks.
 3. Saved notifications go to each recipient's own room, so they appear on any page.
 
+**Teams.** Changes to a team, its members, invitations or list of projects send `team:changed` to each member's own room, through `announceTeam`.
+
 **Access.** A socket signs in with a 60-second token from `GET /api/auth/socket-token` and checks `tokenVersion`. It joins one project room at a time, after `getProjectAccess` allows it, and the check runs again after joining. Removing someone, lowering their role or deleting the project empties the room at once. Changing the password disconnects that person's sockets.
 
 **Reconnecting.** A page rejoins its room and reloads after every connection, so changes missed while offline appear. The tab that made a change sends `X-Socket-Id` and is not told about it.
@@ -112,7 +114,7 @@ Reminders run at startup and every 15 minutes in `server/src/services/reminders.
 `server/src/services/analytics.js` counts tasks per project in PostgreSQL, caches each project's counts, then adds up only the projects the person can open. One cache entry serves everyone without showing anyone more than they may see.
 
 - Weeks start on Monday in `APP_TIMEZONE`. Completed weeks use `Task.completedAt`, which is cleared if a task is reopened.
-- Completed work is credited to the current assignee.
+- Completed work is credited to whoever moved the task to Done (`Task.completedBy`), or to the assignee when that is unknown.
 - Chart colours were checked for colour blindness and contrast. Every chart can be shown as a table.
 
 ## Times

@@ -13,14 +13,15 @@ import StatTile from '../components/ui/StatTile.jsx';
 import { LoadError, Loading } from '../components/ui/States.jsx';
 import { useAsync } from '../hooks/useAsync.js';
 import { useAuth } from '../hooks/useAuth.js';
-import { useLiveEvent } from '../hooks/useLive.js';
+import { useLiveEvent, useTeamChanges } from '../hooks/useLive.js';
 import { plural } from '../lib/format.js';
 import { PROJECT_STATUSES } from '../lib/work.js';
 
 const fetchNextTasks = () => fetchMyTasks({ open: true, sort: 'dueDate', pageSize: 5 });
 
 function YourTeams() {
-  const { loading, data: teams, error, reload } = useAsync(fetchTeams);
+  const { loading, data: teams, error, reload, refresh } = useAsync(fetchTeams);
+  useTeamChanges(refresh);
   if (loading) return <Loading className="py-6" />;
   if (error) return <LoadError message={error} onRetry={reload} />;
   if (teams.length === 0) {

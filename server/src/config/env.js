@@ -23,6 +23,11 @@ const schema = z.object({
         .map((origin) => origin.trim().replace(/\/$/, ''))
         .filter(Boolean),
     ),
+  /** How many proxies stand in front of the server in production. Decides req.ip. */
+  TRUST_PROXY_HOPS: z.preprocess(
+    blankToUndefined,
+    z.coerce.number().int().min(0).max(5).default(1),
+  ),
   DATABASE_URL: z
     .string({ error: 'is required' })
     .regex(/^postgres(ql)?:\/\//, 'must be a postgresql:// URL')

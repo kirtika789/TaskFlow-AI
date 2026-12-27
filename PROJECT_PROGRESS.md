@@ -7,13 +7,13 @@ Read this first in every session, then check `git status` and open only the file
 - **Project:** TaskFlow AI, an AI-powered project management platform
 - **Goal:** a functional, secure SaaS app for technical interviews and a portfolio
 - **Stack:** React, Vite, Tailwind CSS; Express, Prisma 7.10.1, PostgreSQL 18; Redis, Socket.IO, Gemini, dnd-kit, Recharts
-- **Stage:** phase 6 of 7 complete. Next: phase 7, full testing and deployment
+- **Stage:** phase 7: testing done, deployment files ready. Next: put it online
 
 ## B. Completed work
 
 - **Repository:** npm workspaces, ESLint, Prettier, Git
 - **Backend:** environment validation, Prisma and Redis clients, central errors, rate limiting, health route, graceful shutdown
-- **Database:** 12 models. Migrations `20261225000000_init` and `20261226000000_ai_history_tracking` (adds `model`, `errorCode` and `addedKeys` to `AIHistory`), applied to both databases
+- **Database:** 12 models. Migrations `20261225000000_init` and `20261226000000_ai_history_tracking` (adds `model`, `errorCode` and `addedKeys` to `AIHistory`) and `20261227000000_task_completed_by` (adds `Task.completedBy`), applied to both databases
 - **Authentication:** register, login, logout, profile, password change; JWT in an httpOnly cookie; guess limiting; origin check
 - **Teams:** create, edit, delete, transfer, leave; member roles; hashed one-time invitation links
 - **Projects:** create, edit, delete, people, dates, status, priority, progress calculated from tasks
@@ -27,9 +27,10 @@ Read this first in every session, then check `git status` and open only the file
 - **Activity log:** written with every project, task and AI approval, shown in each project's Activity tab
 - **Analytics:** totals, weekly trend, status, priority, people and project progress; filter by team or project
 - **Calendar and search:** month view of deadlines; search with Ctrl+K
+- **Deployment files:** `render.yaml`, `vercel.json`, `/api/health/live`, `TRUST_PROXY_HOPS`
 - **API:** all endpoints are listed in `docs/API_DOCUMENTATION.md`
 - **Frontend:** responsive layout, sign-in and sign-up, dashboard, projects, board and list views, task details, My Tasks, teams, invitations, settings
-- **Tests:** 159 automated, in `server/tests/`. They replace `fetch`, so they never use the Gemini quota
+- **Tests:** 161 automated, in `server/tests/`. They replace `fetch`, so they never use the Gemini quota
 
 - **Dependencies added:** bcrypt, jsonwebtoken (phase 2); @dnd-kit/core, @dnd-kit/sortable, @dnd-kit/utilities (phase 3); socket.io, @socket.io/redis-adapter, socket.io-client (phase 5); recharts (phase 6)
 
@@ -38,20 +39,20 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 ## C. Current status
 
 - **Working:** everything in section B
-- **Partial:** live updates cover project pages and notifications. Dashboard, Analytics, Calendar, My Projects and My Tasks refresh when a notification arrives; Teams pages need a refresh
+- **Partial:** live updates cover project pages, teams and notifications. Dashboard, Analytics, Calendar, My Projects and My Tasks refresh fully only when a notification arrives or a team changes
 - **Not implemented:** online deployment
 - **AI limits:** `gemini-3.8-flash` was overloaded in every test on 26 December 2026, so the backup `gemini-3.6-flash` answered. A plan took about 40 seconds. Google does not publish the free request limits
 - **Limitations:** rejected AI suggestions are not remembered after a reload; suggested phases and dependencies are saved as text in the task description. No password reset or email verification (both need email, planned for version 2). Signing out clears the cookie but does not revoke a copied token; changing the password does
-- **Known bugs:** none in the code. Records saved in the local `taskflow` database before 27 December 2026 have times 5 hours 30 minutes early, because connections then used India time. Correcting them needs the owner's approval
+- **Known bugs:** none. Times saved before the UTC fix were corrected in the local `taskflow` database on 27 December 2026
+- **Dependency warnings:** 4 high in Prisma's command-line tool; the fix is Prisma 8, a breaking upgrade that needs approval. See `docs/DEPLOYMENT.md`
 - **Testing:** see `docs/TESTING.md`
 
 ## D. Next tasks
 
-1. If approved, back up `taskflow` and correct the old times (see Known bugs)
-2. Full regression test, including roles, AI, sockets, Redis and phone layouts
-3. Check current free-tier limits, then deploy: Neon, Upstash, Render, Vercel
-4. Check `req.ip` behind the frontend rewrite, cookies, sockets and AI request time online
-5. README screenshots and live link, testing notes, final status report
+1. Deploy with the steps in `docs/DEPLOYMENT.md`; correct the Render address in `vercel.json` if needed
+2. Check cookies, sockets, AI request time, database, Redis and `TRUST_PROXY_HOPS` online
+3. Add the live link to the README and write the final status report
+4. Then version 2: password reset and email verification first
 
 ## E. Technical decisions
 
@@ -99,12 +100,12 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 - **Branch:** `main`. Run `git log -1` for the latest commit
 - **Commit identity:** Kirtika
 - **Remote:** `origin`, https://github.com/kirtika789/TaskFlow-AI (private)
-- **Last push:** pushed at the end of phase 6. Run `git status -sb` to see unpushed commits
+- **Last push:** phase 7 testing and deployment files. Run `git status -sb` to see unpushed commits
 
 ## H. Deployment
 
 - **Local:** working
-- **Online:** not started, planned for phase 7
+- **Online:** not done. Needs the user's Neon, Upstash, Render and Vercel accounts; steps in `docs/DEPLOYMENT.md`
 - **Variables:** listed in `server/.env.example` and `docs/DEPLOYMENT.md`
 - **Open question:** whether Render asks for a payment method
-- **Check in phase 7:** behind the frontend rewrite, `req.ip` may be the proxy, which would make visitors share rate limits
+- **Check online:** `vercel.json` assumes `https://taskflow-ai-api.onrender.com`; behind the frontend rewrite, `req.ip` may be the proxy, which would make visitors share rate limits. The server logs the forwarded address count to help set `TRUST_PROXY_HOPS`

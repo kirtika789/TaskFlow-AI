@@ -15,7 +15,7 @@ import PageHeader from '../components/ui/PageHeader.jsx';
 import { EmptyState, LoadError, Loading } from '../components/ui/States.jsx';
 import { useAsync } from '../hooks/useAsync.js';
 import { useForm } from '../hooks/useForm.js';
-import { useLiveEvent } from '../hooks/useLive.js';
+import { useLiveEvent, useTeamChanges } from '../hooks/useLive.js';
 import { canCreateProjects } from '../lib/roles.js';
 import { PROJECT_STATUSES, toPayload } from '../lib/work.js';
 
@@ -134,6 +134,7 @@ function ProjectGrid({ projects, teams }) {
 export default function Projects() {
   const { loading, data, error, reload, refresh } = useAsync(load);
   useLiveEvent('notification:new', refresh);
+  useTeamChanges(refresh);
   const [creating, setCreating] = useState(false);
   const [projects = [], teams = []] = data ?? [];
   const creatable = teams.filter((team) => canCreateProjects(team.role));

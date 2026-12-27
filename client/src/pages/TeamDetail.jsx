@@ -10,12 +10,14 @@ import RoleBadge from '../components/ui/RoleBadge.jsx';
 import { LoadError, Loading } from '../components/ui/States.jsx';
 import { useAsync } from '../hooks/useAsync.js';
 import { useAuth } from '../hooks/useAuth.js';
+import { useTeamChanges } from '../hooks/useLive.js';
 import { canManageMembers } from '../lib/roles.js';
 
 function TeamView({ teamId }) {
   const { user } = useAuth();
   const load = useCallback(() => Promise.all([fetchTeam(teamId), fetchMembers(teamId)]), [teamId]);
-  const { loading, data, error, reload } = useAsync(load);
+  const { loading, data, error, reload, refresh } = useAsync(load);
+  useTeamChanges(refresh, teamId);
 
   if (loading) return <Loading />;
   if (error) return <LoadError message={error} onRetry={reload} />;

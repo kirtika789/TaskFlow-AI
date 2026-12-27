@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { deleteTeam, removeMember, transferTeam, updateTeam } from '../../api/teams.js';
-import { useForm } from '../../hooks/useForm.js';
+import { useStoredForm } from '../../hooks/useStoredForm.js';
 import Alert from '../ui/Alert.jsx';
 import Button from '../ui/Button.jsx';
 import Card from '../ui/Card.jsx';
@@ -40,12 +40,15 @@ export default function TeamSettingsCard({ team, members, onChange }) {
   const [newOwnerId, setNewOwnerId] = useState('');
   const newOwner = others.find((member) => member.user.id === newOwnerId)?.user;
 
-  const form = useForm({ name: team.name, description: team.description ?? '' }, async (values) => {
-    setSaved(false);
-    await updateTeam(team.id, values);
-    setSaved(true);
-    onChange();
-  });
+  const form = useStoredForm(
+    { name: team.name, description: team.description ?? '' },
+    async (changes) => {
+      setSaved(false);
+      await updateTeam(team.id, changes);
+      setSaved(true);
+      onChange();
+    },
+  );
 
   return (
     <Card aria-labelledby="settings-heading" className="divide-y divide-line">

@@ -19,6 +19,8 @@ export function recentWeeks(today) {
 }
 
 /**
+ * Finished tasks count for whoever finished them, or the assignee if that was not recorded.
+ *
  * Raw task counts per project. Cached per project rather than per person, so one entry serves
  * everyone, and what a person sees still depends on the projects they can open.
  */
@@ -27,7 +29,9 @@ async function loadStats(projectIds) {
   const [since] = recentWeeks(today);
   const [groups, weeks] = await Promise.all([
     prisma.$queryRaw`
-      SELECT "projectId", status::text, priority::text, "assigneeId",
+      SELECT "projectId", status::text, priority::text,
+             CASE WHEN status = 'DONE' THEN COALESCE("completedBy", "assigneeId")
+                  ELSE "assigneeId" END AS "personId",
              (status <> 'DONE' AND COALESCE("dueDate" < ${today}::date, false)) AS overdue,
              count(*)::int AS count
       FROM "Task" WHERE "projectId" = ANY(${projectIds}::uuid[])
@@ -61,7 +65,7 @@ async function summarise(where) {
     orderBy: [{ name: 'asc' }, { id: 'asc' }],
   });
   const stats = await cached(
-    'analytics',
+    'task-stats',
     projects.map((project) => project.id),
     loadStats,
   );
@@ -78,16 +82,16 @@ async function summarise(where) {
     let taskCount = 0;
     let doneCount = 0;
     const { groups, weeks: projectWeeks } = stats.get(project.id);
-    for (const { status, priority, assigneeId, overdue, count } of groups) {
+    for (const { status, priority, personId, overdue, count } of groups) {
       taskCount += count;
       if (status === 'DONE') doneCount += count;
       if (overdue) overdueTotal += count;
       byStatus[status] += count;
       byPriority[priority] += count;
-      const person = people.get(assigneeId) ?? { completed: 0, open: 0, overdue: 0 };
+      const person = people.get(personId) ?? { completed: 0, open: 0, overdue: 0 };
       person[status === 'DONE' ? 'completed' : 'open'] += count;
       if (overdue) person.overdue += count;
-      people.set(assigneeId, person);
+      people.set(personId, person);
     }
     for (const { kind, week, count } of projectWeeks) {
       const entry = weeks.get(week);

@@ -197,10 +197,12 @@ describe('tasks', () => {
     const task = await addTask({ title: 'T' });
     const move = async (status) =>
       (await people.manager.post(`/api/tasks/${task.id}/move`).send({ status })).body.data.task;
-    const first = (await move('DONE')).completedAt;
+    const finished = await move('DONE');
+    const first = finished.completedAt;
+    expect(finished.completer.name).toBe('manager');
     expect(first).toBeTruthy();
     expect((await move('DONE')).completedAt).toBe(first);
-    expect((await move('TODO')).completedAt).toBeNull();
+    expect(await move('TODO')).toMatchObject({ completedAt: null, completer: null });
   });
 });
 

@@ -1,0 +1,30 @@
+# Render Blueprint for the API. Values marked `sync: false` are entered in Render's dashboard.
+services:
+  - type: web
+    name: taskflow-ai-api
+    runtime: node
+    plan: free
+    region: singapore
+    branch: main
+    buildCommand: npm ci -w server
+    # The free plan has no separate release step, so pending migrations run before starting.
+    startCommand: npm run start:production -w server
+    # Does not touch the database, so checks do not use up Neon's free compute hours.
+    healthCheckPath: /api/health/live
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: NODE_ENV
+        value: production
+      - key: APP_TIMEZONE
+        value: Asia/Kolkata
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

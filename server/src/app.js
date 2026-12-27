@@ -4,6 +4,7 @@ import express from 'express';
 import { ipKeyGenerator } from 'express-rate-limit';
 import helmet from 'helmet';
 import { env } from './config/env.js';
+import { logger } from './lib/logger.js';
 import { readSession } from './lib/session.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { originCheck } from './middleware/originCheck.js';
@@ -19,17 +20,38 @@ import { projectsRouter } from './routes/projects.js';
 import { tasksRouter } from './routes/tasks.js';
 import { teamsRouter } from './routes/teams.js';
 
+// Shows which TRUST_PROXY_HOPS value fits the host. Logs counts only, never addresses.
+function logProxyCounts() {
+  const seen = new Set();
+  return (req, _res, next) => {
+    const count = req.get('x-forwarded-for')?.split(',').length ?? 0;
+    if (count <= 10 && !seen.has(count)) {
+      seen.add(count);
+      logger.info(
+        `Request with ${count} forwarded addresses (TRUST_PROXY_HOPS=${env.TRUST_PROXY_HOPS})`,
+      );
+    }
+    next();
+  };
+}
+
 export function createApp() {
   const app = express();
 
-  // One proxy hop in production (the host's load balancer), so req.ip is the real client.
-  app.set('trust proxy', env.NODE_ENV === 'production' ? 1 : false);
+  // Without the right number of hops, visitors would share limits or could choose their address.
+  app.set('trust proxy', env.NODE_ENV === 'production' ? env.TRUST_PROXY_HOPS : false);
 
   app.use(helmet());
   app.use(cors({ origin: env.CLIENT_ORIGIN, credentials: true }));
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
+  app.use('/api', (_req, res, next) => {
+    // Personal data: neither browsers nor the frontend host may keep copies.
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+  if (env.NODE_ENV === 'production') app.use('/api', logProxyCounts());
   // Before the limiter, so uptime checks are never throttled.
   app.use('/api/health', healthRouter);
   // Test suites send far more requests per minute than a person does.

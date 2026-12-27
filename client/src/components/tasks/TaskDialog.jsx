@@ -97,6 +97,8 @@ export default function TaskDialog({ taskId, members, onChange, onClose }) {
             <Comments task={task} onChange={onChange} />
             <p className="border-t border-line pt-4 text-xs text-muted">
               Created {formatTime(task.createdAt)} · Updated {formatTime(task.updatedAt)}
+              {task.completedAt &&
+                ` · Completed ${formatTime(task.completedAt)}${task.completer ? ` by ${task.completer.name}` : ''}`}
             </p>
           </>
         )}

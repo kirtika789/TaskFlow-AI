@@ -15,6 +15,7 @@ const person = { select: { id: true, name: true, avatar: true } };
 const boardOrder = [{ position: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }];
 const summaryInclude = {
   assignee: person,
+  completer: person,
   project: { select: { id: true, name: true } },
   subtasks: { select: { isCompleted: true } },
   _count: { select: { comments: true } },
@@ -126,9 +127,12 @@ async function findPosition(tx, { projectId, status, taskId, beforeId }) {
   return (index + 1) * POSITION_GAP;
 }
 
-/** Keeps the first completion time when a finished task is only reordered. */
-const completionFor = (status, current) =>
-  status === 'DONE' ? (current?.completedAt ?? new Date()) : null;
+/** Keeps who finished a task, and when, if it is only reordered afterwards. */
+function completionFor(status, userId, current) {
+  if (status !== 'DONE') return { completedAt: null, completedBy: null };
+  if (current?.completedAt) return {};
+  return { completedAt: new Date(), completedBy: userId };
+}
 
 /** Requires the project lock. */
 export async function insertTask(tx, { userId, projectId }, input) {
@@ -139,7 +143,7 @@ export async function insertTask(tx, { userId, projectId }, input) {
       dueDate: toDate(input.dueDate),
       projectId,
       createdBy: userId,
-      completedAt: completionFor(input.status),
+      ...completionFor(input.status, userId),
       position: await findPosition(tx, { projectId, status: input.status }),
     },
   });
@@ -216,7 +220,7 @@ export function updateTask(access, input) {
     const { status } = input;
     if (status && status !== current.status) {
       data.position = await findPosition(tx, { projectId, status, taskId });
-      data.completedAt = completionFor(status, current);
+      Object.assign(data, completionFor(status, userId, current));
     }
     const updated = await tx.task.update({ where: { id: taskId }, data });
 
@@ -238,12 +242,12 @@ export function updateTask(access, input) {
 
 export const moveTask = (access, { status, beforeId }) =>
   changeProject(access, about('task.moved'), async (tx, notify) => {
-    const { projectId, taskId } = access;
+    const { userId, projectId, taskId } = access;
     const current = await lockTask(tx, access);
     const position = await findPosition(tx, { projectId, status, taskId, beforeId });
     await tx.task.update({
       where: { id: taskId },
-      data: { status, position, completedAt: completionFor(status, current) },
+      data: { status, position, ...completionFor(status, userId, current) },
     });
     await logStatusChange(tx, notify, access, current, current.status, status);
     return findSummary(tx, taskId);

@@ -1,44 +1,82 @@
 # Deployment
 
-> **Not deployed yet.** This is the plan for phase 7. Nothing here has been carried out or tested online.
+> **Not online yet.** The production build was tested on a local computer on 27 December 2026. The steps below have not yet been carried out on the hosts.
 
-## Planned services
+## Services
 
-Free-tier details were checked on 25 December 2026. Check them again before deploying.
+Free-tier details were checked on 27 December 2026. Check them again before deploying.
 
 | Part       | Service                                                   | Known limits                                                                                         | Local alternative |
 | ---------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------- |
-| Frontend   | Vercel                                                    | To be confirmed                                                                                      | Vite              |
+| Frontend   | [Vercel](https://vercel.com/docs/limits)                  | Requests passed to the backend may take up to 120 seconds                                            | Vite              |
 | Backend    | [Render](https://render.com/docs/free)                    | Sleeps after 15 idle minutes, takes about a minute to wake, 750 hours a month                        | Node.js           |
-| PostgreSQL | [Neon](https://neon.com/pricing)                          | 1 GB per project, no card required                                                                   | PostgreSQL 18     |
+| PostgreSQL | [Neon](https://neon.com/faqs/free-plan-limits-and-quotas) | 1 GB, 100 compute hours a month, sleeps after 5 idle minutes                                         | PostgreSQL 18     |
 | Redis      | [Upstash](https://upstash.com/docs/redis/overall/billing) | 500K commands a month                                                                                | Memurai Developer |
 | AI         | [Gemini](https://aistudio.google.com/docs/pricing)        | Request limits are shown only in AI Studio. Google may use free-tier prompts to improve its products | None              |
 
-Render's documentation does not say whether a payment method is needed to create a free service. Stop and check if it asks for one.
+Stop if a service asks for a payment card. It is unconfirmed whether Render does.
+
+## Steps
+
+Enter secrets only in the hosts' dashboards, never in Git or in a chat.
+
+### 1. Neon (database)
+
+1. Create a project in the Singapore region.
+2. Open **Connect**, turn **Connection pooling** off, and copy the connection string. Its host name must not contain `-pooler`.
+
+### 2. Upstash (Redis)
+
+1. Create a Redis database in the Singapore region on the free plan.
+2. Copy the connection URL that starts with `rediss://`. The REST URL does not work here.
+
+### 3. Render (backend)
+
+1. Choose **New**, **Blueprint**, and select this repository. Render reads `render.yaml`.
+2. Enter the values it asks for:
+
+| Variable         | Value                                               |
+| ---------------- | --------------------------------------------------- |
+| `DATABASE_URL`   | The Neon connection string                          |
+| `REDIS_URL`      | The Upstash `rediss://` URL                         |
+| `GEMINI_API_KEY` | The Google AI Studio key                            |
+| `CLIENT_ORIGIN`  | `http://localhost:5173` for now; replaced in step 5 |
+
+3. Wait for the deployment. Database migrations run at every start.
+4. Open `https://<service>.onrender.com/api/health`. All three services should be `up`.
+
+If the address is not `https://taskflow-ai-api.onrender.com`, replace that address everywhere in `vercel.json` (the rewrite, and `https://` and `wss://` in the security policy), then commit and push.
+
+### 4. Vercel (frontend)
+
+1. Import this repository. Leave the root directory as it is; `vercel.json` contains the build settings.
+2. Add the environment variable `VITE_SOCKET_URL` with the Render address, without a slash at the end.
+3. Deploy and copy the public address.
+
+### 5. Connect the two
+
+In Render, set `CLIENT_ORIGIN` to the Vercel address, without a slash at the end. Render restarts the backend.
+
+### 6. Check online
+
+- Register, sign in, reload, sign out
+- Open one project as two people and move a task
+- Generate an AI plan
+- In Render's logs, find `Request with N forwarded addresses` for a visit through the Vercel address. If N is not 1, confirm which proxies added the addresses, then set `TRUST_PROXY_HOPS` to match. A wrong value makes visitors share sign-in limits.
 
 ## Design consequences
 
-- **Cookies:** the frontend host rewrites `/api/*` to the backend, so the login cookie stays first-party.
-- **Sockets:** they connect directly to the backend with a short-lived token. Set `VITE_SOCKET_URL` to the backend URL when building the frontend.
-- **Reminders:** they cannot run while the backend sleeps. They catch up as soon as anything wakes it, so a free uptime service that calls `/api/health` once or more a day is enough.
-- **Database URL:** use Neon's direct connection string, not the pooled one. The server sets the connection time zone at startup, which poolers may refuse.
-- **AI requests:** they can take over a minute, so check the time limit of the frontend host's rewrite.
+- **Cookies:** Vercel passes `/api/*` to the backend, so the login cookie stays first-party.
+- **Sockets:** they connect directly to the backend with a short-lived token.
+- **Reminders:** they cannot run while the backend sleeps. They catch up when it wakes. A free uptime service can call `/api/health/live`, which does not wake the database.
+- **Database URL:** the server sets the connection time zone at startup, which Neon's pooled connections may refuse.
 - **Files:** Render's disk is temporary, so nothing durable may be stored there.
 - **Memurai Developer** is licensed for development only and must not be used in production.
 
-## Backend environment variables
+## Other backend variables
 
-| Variable                | Production value                               |
-| ----------------------- | ---------------------------------------------- |
-| `NODE_ENV`              | `production`                                   |
-| `PORT`                  | Set by the host                                |
-| `CLIENT_ORIGIN`         | The public frontend URL                        |
-| `DATABASE_URL`          | Neon connection string                         |
-| `REDIS_URL`             | Upstash `rediss://` URL                        |
-| `APP_TIMEZONE`          | For example `Asia/Kolkata` (the default)       |
-| `JWT_SECRET`            | A new random value, different from development |
-| `GEMINI_API_KEY`        | Google AI Studio key                           |
-| `GEMINI_MODEL`          | `gemini-3.8-flash`                             |
-| `GEMINI_FALLBACK_MODEL` | `gemini-3.6-flash`                             |
+`render.yaml` sets `NODE_ENV`, `NODE_VERSION`, `APP_TIMEZONE` and a generated `JWT_SECRET`. `PORT` comes from Render. `TRUST_PROXY_HOPS`, `GEMINI_MODEL` and `GEMINI_FALLBACK_MODEL` have defaults in `server/.env.example`.
 
-Enter these in the host's dashboard. Never commit them.
+## Known dependency warnings
+
+`npm audit --omit=dev` reports 4 high-severity entries, all from packages used by Prisma's command-line tool: `effect` and `mysql2`. The app uses PostgreSQL, not MySQL, and the tool runs only at build time and startup, not on visitors' input. The offered fix is a breaking upgrade to Prisma 8, which has not been made.

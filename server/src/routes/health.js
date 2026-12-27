@@ -4,6 +4,11 @@ import { getRedisStatus } from '../lib/redis.js';
 
 export const healthRouter = Router();
 
+/** Only shows that the process runs. For frequent checks, which would keep a free database awake. */
+healthRouter.get('/live', (_req, res) => {
+  res.json({ data: { status: 'ok' } });
+});
+
 /** 503 only when PostgreSQL is down: Redis is optional, so losing it means "degraded". */
 healthRouter.get('/', async (_req, res) => {
   const [databaseReady, redis] = await Promise.all([isDatabaseReady(), getRedisStatus()]);

@@ -143,6 +143,10 @@ export function emitToProject(projectId, event, payload, exceptSocketId) {
 
 export const emitToUser = (userId, event, payload) => io?.to(userRoom(userId)).emit(event, payload);
 
+export function emitToUsers(userIds, event, payload) {
+  if (userIds.length > 0) io?.to(userIds.map(userRoom)).emit(event, payload);
+}
+
 /**
  * The adapter evicts sockets by sending itself a Redis message, which is lost while Redis is
  * down. Acting locally first means removed people always leave this instance's rooms.

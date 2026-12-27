@@ -1,6 +1,6 @@
 import { invalidate } from '../lib/cache.js';
 import { prisma } from '../lib/prisma.js';
-import { emitToProject } from '../realtime.js';
+import { emitToProject, emitToUsers } from '../realtime.js';
 import { createNotifications, deliver } from './notifications.js';
 
 /**
@@ -8,7 +8,7 @@ import { createNotifications, deliver } from './notifications.js';
  * fetch that themselves, through the normal permission checks.
  */
 export async function publish({ userId, projectId, socketId }, { type, taskId }) {
-  await Promise.all([invalidate('task-counts', projectId), invalidate('analytics', projectId)]);
+  await Promise.all([invalidate('task-counts', projectId), invalidate('task-stats', projectId)]);
   const payload = { projectId, type, taskId, actorId: userId };
   emitToProject(projectId, 'project:changed', payload, socketId);
 }
@@ -27,4 +27,14 @@ export async function changeProject(access, event, work, options) {
   await publish(access, typeof event === 'function' ? event(result) : event);
   deliver(saved);
   return result;
+}
+
+/**
+ * Tells a team's members that its details, people, invitations or projects changed. Call after
+ * the change. `alsoTell` is for people who are no longer members.
+ */
+export async function announceTeam(teamId, alsoTell = []) {
+  const members = await prisma.teamMember.findMany({ where: { teamId }, select: { userId: true } });
+  const userIds = [...new Set([...members.map((member) => member.userId), ...alsoTell])];
+  emitToUsers(userIds, 'team:changed', { teamId });
 }

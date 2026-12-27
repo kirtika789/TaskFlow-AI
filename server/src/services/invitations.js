@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { conflict, forbidden, gone, notFound } from '../lib/errors.js';
 import { outranks } from '../lib/permissions.js';
 import { prisma } from '../lib/prisma.js';
+import { announceTeam } from './events.js';
 
 const LIFETIME_MS = 7 * 24 * 60 * 60_000;
 const publicFields = { id: true, email: true, role: true, expiresAt: true, createdAt: true };
@@ -30,6 +31,7 @@ export async function createInvitation(actor, { email, role }) {
       select: publicFields,
     }),
   ]);
+  await announceTeam(teamId);
   return { invitation, token };
 }
 
@@ -49,6 +51,7 @@ export async function revokeInvitation(actor, id) {
     throw forbidden('You can only revoke invitations to roles below yours');
   }
   await prisma.teamInvitation.delete({ where: { id } });
+  await announceTeam(actor.teamId);
 }
 
 async function findUsable(token) {
@@ -81,5 +84,6 @@ export async function acceptInvitation(token, user) {
     if (claimed.count !== 1) throw gone('This invitation is no longer available');
     await tx.teamMember.create({ data: { teamId: team.id, userId: user.id, role } });
   });
+  await announceTeam(team.id);
   return { teamId: team.id };
 }

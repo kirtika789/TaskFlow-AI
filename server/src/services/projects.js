@@ -6,7 +6,7 @@ import { prisma } from '../lib/prisma.js';
 import { describeAccess, visibleProjects, withMemberships } from './access.js';
 import { closeProject, revokeProjects } from '../realtime.js';
 import { recordActivity } from './activity.js';
-import { changeProject, publish } from './events.js';
+import { announceTeam, changeProject, publish } from './events.js';
 
 const memberFields = {
   id: true,
@@ -94,6 +94,7 @@ export async function createProject(userId, { teamId, ...input }) {
     await recordActivity(tx, { userId, projectId: created.id, action: 'project.created' });
     return created;
   });
+  await announceTeam(teamId);
   return getProject(project.id, userId);
 }
 
@@ -154,6 +155,7 @@ export async function deleteProject(access) {
     await tx.project.delete({ where: { id: projectId } });
   });
   closeProject(projectId);
+  await announceTeam(project.teamId);
 }
 
 export const listProjectMembers = (projectId) =>

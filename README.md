@@ -2,19 +2,17 @@
 
 An AI-powered project management platform for individuals and teams: plan projects, organise work on a Kanban board, and turn an idea into reviewable tasks.
 
-> **Status: in development.** Phases 1 to 6 of 7 are in place. Full testing and online deployment remain. See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md) for exactly what works today.
+> **Status:** all planned MVP features work locally. Online deployment is prepared but not done yet. See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
 
 ## Features
 
-| Feature                                                                            | Status    |
-| ---------------------------------------------------------------------------------- | --------- |
-| Responsive app layout, API foundation, database schema, Redis-backed rate limiting | Available |
-| Accounts, teams, roles and invitations                                             | Available |
-| Projects and drag-and-drop Kanban board                                            | Available |
-| AI task breakdown with review and approval                                         | Available |
-| Live updates, notifications and deadline reminders                                 | Available |
-| Analytics, due-date calendar and search                                            | Available |
-| Full testing and online deployment                                                 | Phase 7   |
+- **AI task breakdown:** describe an idea and Gemini suggests phases, tasks, priorities, estimates and dependencies. Nothing reaches the board until a person approves it.
+- **Kanban board:** drag cards with a mouse, touch or the keyboard. Every move is saved in PostgreSQL.
+- **Live collaboration:** changes, comments and notifications appear without a refresh, and only for people with access.
+- **Teams and roles:** owner, admin, manager and member permissions, checked on the server. Members join through single-use invitation links.
+- **Reminders:** one notification when a task is due soon and one when it is overdue.
+- **Analytics:** progress, workload and weekly trends, calculated from the database.
+- **Calendar and search:** deadlines by month, and search from any page with Ctrl+K.
 
 ## Technology
 
@@ -92,11 +90,21 @@ Open <http://localhost:5173>. The API runs on <http://localhost:4000>.
 
 ## Screenshots
 
-To be added when the main features are complete.
+Taken from the running app with demo data.
+
+![Dashboard with project totals, next tasks and recent projects](docs/screenshots/dashboard.png)
+
+![Kanban board with five columns](docs/screenshots/board.png)
+
+![AI plan with two approved tasks and one rejected](docs/screenshots/ai-review.png)
+
+![Analytics with totals and a weekly trend](docs/screenshots/analytics.png)
+
+<img src="docs/screenshots/mobile.png" alt="Dashboard on a phone" width="260">
 
 ## Live demo
 
-Not deployed yet. Deployment is planned for phase 7.
+Not online yet. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) has the steps.
 
 ## Documentation
 
@@ -107,4 +115,4 @@ Not deployed yet. Deployment is planned for phase 7.
 
 ## Future improvements
 
-External calendar sync, task dependencies, Gantt charts, file attachments, AI weekly reports, workload balancing, custom workflows, email notifications and exportable reports.
+Password reset, email verification, external calendar sync, task dependencies, Gantt charts, file attachments, AI weekly reports, workload balancing, custom workflows, email notifications and exportable reports.

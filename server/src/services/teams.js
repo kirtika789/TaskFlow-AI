@@ -2,7 +2,7 @@ import { badRequest, conflict, forbidden, notFound } from '../lib/errors.js';
 import { can, outranks } from '../lib/permissions.js';
 import { prisma } from '../lib/prisma.js';
 import { closeProject, revokeProjects } from '../realtime.js';
-import { publish } from './events.js';
+import { announceTeam, publish } from './events.js';
 
 const memberUser = { select: { id: true, name: true, email: true, avatar: true } };
 
@@ -69,6 +69,7 @@ const projectIdsOf = async (teamId) =>
 
 /** Team roles decide which projects a person can open, so their open pages are checked again. */
 async function announceMembers(actor, userId) {
+  await announceTeam(actor.teamId, [userId]);
   const projectIds = await projectIdsOf(actor.teamId);
   revokeProjects(userId, projectIds);
   await Promise.all(
@@ -78,9 +79,20 @@ async function announceMembers(actor, userId) {
   );
 }
 
+export async function updateTeam({ teamId, userId }, data) {
+  await prisma.team.update({ where: { id: teamId }, data });
+  await announceTeam(teamId);
+  return getTeam(teamId, userId);
+}
+
 export async function deleteTeam({ teamId, userId }) {
   const projectIds = await projectIdsOf(teamId);
+  const members = await prisma.teamMember.findMany({ where: { teamId }, select: { userId: true } });
   await prisma.team.delete({ where: { id: teamId } });
+  await announceTeam(
+    teamId,
+    members.map((member) => member.userId),
+  );
   for (const projectId of projectIds) {
     await publish({ userId, projectId }, { type: 'project.deleted' });
     closeProject(projectId);
@@ -135,4 +147,5 @@ export async function transferOwnership(actor, userId) {
     prisma.teamMember.update({ where: { id: actor.id }, data: { role: 'ADMIN' } }),
     prisma.teamMember.update({ where: { id: target.id }, data: { role: 'OWNER' } }),
   ]);
+  await announceTeam(actor.teamId);
 }

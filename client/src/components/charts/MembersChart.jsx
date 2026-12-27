@@ -15,7 +15,9 @@ export default function MembersChart({ members, unassigned }) {
   return (
     <ChartCard
       title="Work by person"
-      subtitle={[`Counted for the current assignee.`, spare, hidden].filter(Boolean).join('')}
+      subtitle={[`Finished tasks count for whoever finished them.`, spare, hidden]
+        .filter(Boolean)
+        .join('')}
       columns={['Person', 'Completed', 'Open', 'Overdue']}
       rows={data.map(({ id, name, completed, open, overdue }) => [
         id,

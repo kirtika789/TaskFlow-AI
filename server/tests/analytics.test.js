@@ -38,6 +38,11 @@ beforeAll(async () => {
   await add('Apollo', { title: 'Late paint', assigneeId, status: 'TODO', dueDate: dayFrom(-1) });
   await add('Apollo', { title: 'Due today', status: 'IN_PROGRESS', dueDate: today });
   await add('Apollo', { title: 'Late but done', status: 'DONE', dueDate: dayFrom(-1) });
+  const finish = (await people.owner.get(`/api/projects/${projects.Apollo.id}/tasks`)).body.data;
+  const launch = finish.tasks.find((task) => task.title === 'Launch rocket');
+  // Finished by the assignee, unlike "Late but done", which the owner finished.
+  await people.owner.post(`/api/tasks/${launch.id}/move`).send({ status: 'TODO' }).expect(200);
+  await people.member.post(`/api/tasks/${launch.id}/move`).send({ status: 'DONE' }).expect(200);
   await add('Borealis', { title: 'Hidden rocket', priority: 'URGENT', dueDate: today });
   await add('Comet', { title: 'Comet task' });
 });
@@ -68,8 +73,9 @@ describe('analytics', () => {
     expect(result.byPriority).toEqual({ LOW: 0, MEDIUM: 4, HIGH: 1, URGENT: 1 });
     expect(result.members).toEqual([
       { user: expect.objectContaining({ name: 'member' }), completed: 1, open: 1, overdue: 1 },
+      { user: expect.objectContaining({ name: 'owner' }), completed: 1, open: 0, overdue: 0 },
     ]);
-    expect(result.unassigned).toEqual({ completed: 1, open: 3, overdue: 0 });
+    expect(result.unassigned).toEqual({ completed: 0, open: 3, overdue: 0 });
     expect(result.weeks).toHaveLength(8);
     expect(result.weeks.at(-1)).toMatchObject({ created: 6, completed: 2 });
   });

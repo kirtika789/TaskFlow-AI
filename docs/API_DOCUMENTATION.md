@@ -42,6 +42,10 @@ Public. Returns 200 while PostgreSQL is reachable, otherwise 503.
 - `status`: `ok`, `degraded` (Redis is down or not configured) or `unavailable` (PostgreSQL is down)
 - `redis`: `up`, `down` or `disabled`
 
+## GET /api/health/live
+
+Public. Returns 200 while the server is running, without using the database. For host and uptime checks.
+
 ## Authentication
 
 The session is a JWT in the httpOnly cookie `taskflow_session`, valid for 7 days. State-changing requests that carry an `Origin` header must come from `CLIENT_ORIGIN`.
@@ -192,6 +196,7 @@ Connect with `auth: { token }` from `GET /api/auth/socket-token`. A refused conn
 | `project:changed`    | `projectId`, `type`, `taskId`, `actorId`. Fetch the data through the API |
 | `notification:new`   | The notification                                                         |
 | `notifications:read` | `unreadCount`                                                            |
+| `team:changed`       | `teamId`. Fetch the data through the API                                 |
 | `access:changed`     | `projectIds` to join again, because the person's access changed          |
 
 Change types: `project.updated`, `project.deleted`, `members.changed`, `task.created`, `task.updated`, `task.moved`, `task.deleted`, `tasks.added`, `subtask.changed`, `comment.created`, `comment.deleted`

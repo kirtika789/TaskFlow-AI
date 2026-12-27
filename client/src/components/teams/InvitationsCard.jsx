@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { createInvitation, fetchInvitations, revokeInvitation } from '../../api/teams.js';
 import { useAsync } from '../../hooks/useAsync.js';
 import { useForm } from '../../hooks/useForm.js';
+import { useTeamChanges } from '../../hooks/useLive.js';
 import { formatDate } from '../../lib/format.js';
 import { outranks, ROLE_LABELS, rolesBelow } from '../../lib/roles.js';
 import Alert from '../ui/Alert.jsx';
@@ -54,7 +55,8 @@ function InviteLink({ link }) {
 
 export default function InvitationsCard({ team }) {
   const load = useCallback(() => fetchInvitations(team.id), [team.id]);
-  const { loading, data: invitations, error, reload } = useAsync(load);
+  const { loading, data: invitations, error, reload, refresh } = useAsync(load);
+  useTeamChanges(refresh, team.id);
   const [link, setLink] = useState(null);
   const [revoking, setRevoking] = useState(null);
 

@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { ASSIGNABLE_ROLES } from '../lib/permissions.js';
-import { prisma } from '../lib/prisma.js';
 import { emailSchema, optionalText, parseBody, parseId, requiredText } from '../lib/validate.js';
 import { loadMembership, requireAuth, requireCapability } from '../middleware/auth.js';
 import * as invitations from '../services/invitations.js';
@@ -36,9 +35,8 @@ team.get('/', async (req, res) => {
 });
 
 team.patch('/', requireCapability('team:update'), async (req, res) => {
-  const { teamId } = req.membership;
-  await prisma.team.update({ where: { id: teamId }, data: parseBody(teamSchema.partial(), req) });
-  res.json({ data: { team: await teams.getTeam(teamId, req.user.id) } });
+  const data = parseBody(teamSchema.partial(), req);
+  res.json({ data: { team: await teams.updateTeam(req.membership, data) } });
 });
 
 team.delete('/', requireCapability('team:delete'), async (req, res) => {
