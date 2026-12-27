@@ -36,21 +36,31 @@ const accountLimiter = createLimiter({
 });
 
 /** Slows password guessing. Keyed by address and account, so nobody can lock out others. */
-const guessLimiter = createLimiter({
-  name: 'guess',
-  windowMs: FIFTEEN_MINUTES,
-  limit: 10,
-  skipSuccessfulRequests: true,
-  keyGenerator: (req) => {
-    const account =
-      req.user?.id ??
-      String(req.body?.email ?? '')
-        .trim()
-        .toLowerCase();
-    const digest = createHash('sha256').update(account).digest('hex').slice(0, 32);
-    return `${ipKeyGenerator(req.ip)}:${digest}`;
-  },
-});
+const accountKey = (req) => {
+  const account =
+    req.user?.id ??
+    String(req.body?.email ?? '')
+      .trim()
+      .toLowerCase();
+  return createHash('sha256').update(account).digest('hex').slice(0, 32);
+};
+const guessLimiter = [
+  createLimiter({
+    name: 'guess',
+    windowMs: FIFTEEN_MINUTES,
+    limit: 10,
+    skipSuccessfulRequests: true,
+    keyGenerator: (req) => `${ipKeyGenerator(req.ip)}:${accountKey(req)}`,
+  }),
+  // Also holds when the guesses come from many addresses, or from invented ones.
+  createLimiter({
+    name: 'guess-account',
+    windowMs: FIFTEEN_MINUTES,
+    limit: 50,
+    skipSuccessfulRequests: true,
+    keyGenerator: accountKey,
+  }),
+];
 
 const toProfile = ({ id, name, email, avatar, createdAt }) => ({
   id,

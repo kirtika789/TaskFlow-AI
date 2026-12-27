@@ -18,6 +18,9 @@ services:
         value: production
       - key: APP_TIMEZONE
         value: Asia/Kolkata
+      # Vercel, Render's edge and its internal proxies stand in front of the server.
+      - key: TRUST_PROXY_HOPS
+        value: 4
       - key: JWT_SECRET
         generateValue: true
       - key: CLIENT_ORIGIN

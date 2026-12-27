@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { prisma } from '../src/lib/prisma.js';
+import { createApp } from '../src/app.js';
 import { app, createSandbox, PASSWORD } from './helpers.js';
 
 const sandbox = createSandbox();
@@ -79,6 +80,23 @@ describe('login and sessions', () => {
     }
     expect((await login(sandbox.email('guess'), PASSWORD)).status).toBe(429);
     expect((await login(sandbox.email('bystander'), PASSWORD)).status).toBe(200);
+  });
+
+  it('limits wrong passwords for one account across many addresses', async () => {
+    await sandbox.signUp('spread');
+    const proxied = createApp().set('trust proxy', 1);
+    const guess = (address, password) =>
+      request(proxied)
+        .post('/api/auth/login')
+        .set('X-Forwarded-For', address)
+        .send({ email: sandbox.email('spread'), password });
+    for (let batch = 0; batch < 5; batch += 1) {
+      const answers = await Promise.all(
+        Array.from({ length: 10 }, (_, i) => guess(`198.51.100.${batch * 10 + i}`, 'wrong one')),
+      );
+      expect(answers.every((answer) => answer.status === 401)).toBe(true);
+    }
+    expect((await guess('203.0.113.7', PASSWORD)).status).toBe(429);
   });
 
   it('rejects missing, altered, expired and unsigned tokens', async () => {
