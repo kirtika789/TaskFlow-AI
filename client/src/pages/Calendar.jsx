@@ -102,7 +102,7 @@ function MonthGrid({ month, days, items, today, onShowDay }) {
                       dateTime={day}
                       className={`mb-1 grid size-6 place-items-center rounded-full text-xs tabular-nums ${
                         day === today
-                          ? 'bg-brand font-semibold text-white'
+                          ? 'bg-brand font-semibold text-on-brand'
                           : day.startsWith(month)
                             ? 'text-ink'
                             : 'text-muted'

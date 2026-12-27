@@ -8,7 +8,7 @@ export default defineConfig([
   js.configs.recommended,
   { rules: { 'no-unused-vars': ['error', { argsIgnorePattern: '^_', ignoreRestSiblings: true }] } },
   {
-    files: ['client/src/**/*.{js,jsx}'],
+    files: ['client/public/**/*.js', 'client/src/**/*.{js,jsx}'],
     extends: [reactHooks.configs.flat.recommended],
     languageOptions: {
       globals: globals.browser,

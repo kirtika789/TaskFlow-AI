@@ -2,23 +2,23 @@ import { localToday } from './calendar.js';
 
 /** Labels and colours shared by every project and task view. */
 export const PROJECT_STATUSES = {
-  PLANNING: { label: 'Planning', dot: 'bg-sky-600' },
+  PLANNING: { label: 'Planning', dot: 'bg-dot-planned' },
   ACTIVE: { label: 'Active', dot: 'bg-brand' },
-  ON_HOLD: { label: 'On hold', dot: 'bg-amber-500' },
+  ON_HOLD: { label: 'On hold', dot: 'bg-dot-doing' },
   COMPLETED: { label: 'Completed', dot: 'bg-success' },
 };
 
 export const TASK_STATUSES = {
-  BACKLOG: { label: 'Backlog', dot: 'bg-slate-400' },
-  TODO: { label: 'To do', dot: 'bg-sky-600' },
-  IN_PROGRESS: { label: 'In progress', dot: 'bg-amber-500' },
-  IN_REVIEW: { label: 'In review', dot: 'bg-violet-600' },
+  BACKLOG: { label: 'Backlog', dot: 'bg-dot-idle' },
+  TODO: { label: 'To do', dot: 'bg-dot-planned' },
+  IN_PROGRESS: { label: 'In progress', dot: 'bg-dot-doing' },
+  IN_REVIEW: { label: 'In review', dot: 'bg-dot-review' },
   DONE: { label: 'Done', dot: 'bg-success' },
 };
 
 export const PRIORITIES = {
   LOW: { label: 'Low', tone: 'text-muted' },
-  MEDIUM: { label: 'Medium', tone: 'text-sky-700' },
+  MEDIUM: { label: 'Medium', tone: 'text-info' },
   HIGH: { label: 'High', tone: 'text-warning' },
   URGENT: { label: 'Urgent', tone: 'text-danger' },
 };

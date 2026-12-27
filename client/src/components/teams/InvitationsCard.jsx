@@ -5,7 +5,7 @@ import { useAsync } from '../../hooks/useAsync.js';
 import { useForm } from '../../hooks/useForm.js';
 import { useTeamChanges } from '../../hooks/useLive.js';
 import { formatDate } from '../../lib/format.js';
-import { outranks, ROLE_LABELS, rolesBelow } from '../../lib/roles.js';
+import { outranks, ROLE_HELP, ROLE_LABELS, rolesBelow } from '../../lib/roles.js';
 import Alert from '../ui/Alert.jsx';
 import Button from '../ui/Button.jsx';
 import Card from '../ui/Card.jsx';
@@ -76,7 +76,7 @@ export default function InvitationsCard({ team }) {
       </h2>
       <form onSubmit={form.handleSubmit} noValidate className="space-y-4">
         <Field label="Email" type="email" autoComplete="off" {...form.field('email')} />
-        <Field as="select" label="Role" {...form.field('role')}>
+        <Field as="select" label="Role" hint={ROLE_HELP[form.values.role]} {...form.field('role')}>
           {rolesBelow(team.role).map((role) => (
             <option key={role} value={role}>
               {ROLE_LABELS[role]}

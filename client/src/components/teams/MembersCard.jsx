@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { changeRole, removeMember } from '../../api/teams.js';
 import { getErrorMessage } from '../../api/client.js';
 import { formatDate } from '../../lib/format.js';
-import { canManageMembers, outranks, ROLE_LABELS, rolesBelow } from '../../lib/roles.js';
+import { canManageMembers, outranks, ROLE_HELP, ROLE_LABELS, rolesBelow } from '../../lib/roles.js';
 import Alert from '../ui/Alert.jsx';
 import Avatar from '../ui/Avatar.jsx';
 import Card from '../ui/Card.jsx';
@@ -81,6 +81,14 @@ export default function MembersCard({ team, members, currentUserId, onChange }) 
           );
         })}
       </ul>
+      <dl className="space-y-1.5 border-t border-line px-5 py-4 text-sm">
+        {Object.entries(ROLE_HELP).map(([role, help]) => (
+          <div key={role} className="sm:flex sm:gap-3">
+            <dt className="shrink-0 font-medium sm:w-20">{ROLE_LABELS[role]}</dt>
+            <dd className="text-muted">{help}</dd>
+          </div>
+        ))}
+      </dl>
       {removing && (
         <ConfirmDialog
           title={`Remove ${removing.name}?`}

@@ -1,7 +1,8 @@
-import { LogOut, Settings } from 'lucide-react';
+import { LogOut, Palette, Settings } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../../hooks/useAuth.js';
+import { setTheme, THEMES, useTheme } from '../../lib/theme.js';
 import Avatar from '../ui/Avatar.jsx';
 
 const itemClass = 'flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-sm hover:bg-canvas';
@@ -10,6 +11,7 @@ const itemClass = 'flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-
 export default function UserMenu() {
   const { user, logout } = useAuth();
   const ref = useRef(null);
+  const otherTheme = useTheme() === 'light' ? 'emerald' : 'light';
   const [failed, setFailed] = useState(false);
 
   const signOut = () => {
@@ -42,6 +44,10 @@ export default function UserMenu() {
             <Settings className="size-4 text-muted" aria-hidden="true" />
             Settings
           </Link>
+          <button type="button" onClick={() => setTheme(otherTheme)} className={itemClass}>
+            <Palette className="size-4 text-muted" aria-hidden="true" />
+            Use {THEMES[otherTheme].label} theme
+          </button>
           <button type="button" onClick={signOut} className={itemClass}>
             <LogOut className="size-4 text-muted" aria-hidden="true" />
             Sign out

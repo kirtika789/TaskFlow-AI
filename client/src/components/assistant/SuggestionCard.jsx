@@ -20,7 +20,7 @@ function DecisionButton({ active, icon: Icon, label, title, onClick }) {
       aria-label={`${label} ${title}`}
       onClick={onClick}
       className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium transition-colors ${
-        active ? 'border-ink bg-ink text-white' : 'border-line bg-surface hover:bg-canvas'
+        active ? 'border-ink bg-ink text-canvas' : 'border-line bg-surface hover:bg-canvas'
       }`}
     >
       <Icon className="size-4" aria-hidden="true" />

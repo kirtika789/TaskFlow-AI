@@ -94,7 +94,8 @@ export default function ProjectPeople({ project, members, onChange }) {
       <div className="space-y-4 p-5">
         <p className="text-sm text-muted">
           Joining the team does not add someone here. Add them below, or assign them a task. Leads
-          can manage the whole project; contributors update the tasks assigned to them.
+          can manage the whole project; contributors update the tasks assigned to them. The team’s
+          owner, admins and managers can open every project, even if they are not listed here.
         </p>
         {canManage && <AddPerson project={project} members={members} onChange={onChange} />}
         <Alert>{error}</Alert>

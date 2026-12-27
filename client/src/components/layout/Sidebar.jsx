@@ -5,7 +5,7 @@ import { navigation } from '../../navigation.js';
 
 function Brand() {
   return (
-    <span className="flex items-center gap-2.5 text-[15px] font-semibold text-white">
+    <span className="flex items-center gap-2.5 text-[15px] font-semibold text-ink">
       <img src="/favicon.svg" alt="" className="size-8" />
       TaskFlow AI
     </span>
@@ -23,10 +23,10 @@ function NavItems({ onNavigate }) {
               end={path === '/'}
               onClick={onNavigate}
               className={({ isActive }) =>
-                `flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors focus-visible:outline-white ${
+                `flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm transition-colors ${
                   isActive
-                    ? 'bg-sidebar-raised font-medium text-white'
-                    : 'text-sidebar-text hover:bg-sidebar-raised/60 hover:text-white'
+                    ? 'bg-sidebar-raised font-medium text-sidebar-active'
+                    : 'text-sidebar-text hover:bg-sidebar-raised/60 hover:text-sidebar-active'
                 }`
               }
             >
@@ -42,7 +42,7 @@ function NavItems({ onNavigate }) {
 
 export function DesktopSidebar() {
   return (
-    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col bg-sidebar lg:flex">
+    <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r border-line bg-sidebar lg:flex">
       <div className="flex h-16 items-center px-5">
         <Brand />
       </div>
@@ -67,7 +67,7 @@ export function MobileSidebar({ open, onClose }) {
       aria-label="Navigation menu"
       onClose={onClose}
       onClick={(event) => event.target === ref.current && onClose()}
-      className="m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-sidebar p-0 backdrop:bg-ink/50 lg:hidden"
+      className="m-0 h-dvh max-h-none w-72 max-w-[85vw] bg-sidebar p-0 backdrop:bg-scrim/60 lg:hidden"
     >
       <div className="flex h-full flex-col">
         <div className="flex h-16 shrink-0 items-center justify-between pr-3 pl-5">
@@ -76,7 +76,7 @@ export function MobileSidebar({ open, onClose }) {
             type="button"
             onClick={onClose}
             aria-label="Close menu"
-            className="grid size-10 place-items-center rounded-lg text-sidebar-text hover:bg-sidebar-raised hover:text-white focus-visible:outline-white"
+            className="grid size-10 place-items-center rounded-lg text-sidebar-text hover:bg-sidebar-raised hover:text-sidebar-active"
           >
             <X className="size-5" aria-hidden="true" />
           </button>

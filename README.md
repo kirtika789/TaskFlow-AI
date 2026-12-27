@@ -12,6 +12,7 @@ An AI-powered project management platform for individuals and teams: plan projec
 - **Teams and roles:** owner, admin, manager and member permissions, checked on the server. Members join through single-use invitation links.
 - **Reminders:** one notification when a task is due soon and one when it is overdue.
 - **Analytics:** progress, workload and weekly trends, calculated from the database.
+- **Two themes:** Light or Dark Emerald, chosen in Settings or the account menu and remembered in the browser.
 - **Calendar and search:** deadlines by month, and search from any page with Ctrl+K.
 
 ## Technology
@@ -93,6 +94,8 @@ Open <http://localhost:5173>. The API runs on <http://localhost:4000>.
 Taken from the running app with demo data.
 
 ![Dashboard with project totals, next tasks and recent projects](docs/screenshots/dashboard.png)
+
+![Dashboard in the Dark Emerald theme](docs/screenshots/dashboard-dark.png)
 
 ![Kanban board with five columns](docs/screenshots/board.png)
 

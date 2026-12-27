@@ -4,35 +4,117 @@
   --font-sans:
     'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
 
-  --color-canvas: #f5f7f6;
-  --color-surface: #ffffff;
-  --color-line: #dfe5e2;
-  --color-ink: #14211d;
-  --color-muted: #5a6b65;
-
-  --color-sidebar: #12211d;
-  --color-sidebar-raised: #1e332d;
-  --color-sidebar-text: #b4c4be;
-
-  --color-brand: #0f766e;
-  --color-brand-strong: #115e59;
-  --color-brand-soft: #dcf2ee;
-
-  --color-success: #15803d;
-  --color-warning: #b45309;
-  --color-danger: #b91c1c;
-
   --shadow-card: 0 1px 2px rgb(20 33 29 / 0.05), 0 1px 3px rgb(20 33 29 / 0.04);
 }
 
-/* Checked for colour blindness and contrast on white. Always emitted: charts read them in SVG. */
+/* Checked for colour blindness and contrast on the card colour of each theme. Always emitted: charts read them in SVG. */
 @theme static {
   --color-chart-completed: #0f9488;
   --color-chart-created: #7c3aed;
   --color-chart-rest: #b4c1bc;
 }
 
+/* Utilities use the palette directly, so any element with data-theme gets that theme. */
+@theme static inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-scrim: var(--scrim);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-raised: var(--sidebar-raised);
+  --color-sidebar-text: var(--sidebar-text);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-danger-strong: var(--danger-strong);
+  --color-on-danger: var(--on-danger);
+  --color-info: var(--info);
+  --color-dot-idle: var(--dot-idle);
+  --color-dot-planned: var(--dot-planned);
+  --color-dot-doing: var(--dot-doing);
+  --color-dot-review: var(--dot-review);
+}
+
 @layer base {
+  /* Light: minimalist, clean and elegant */
+  :root,
+  [data-theme='light'] {
+    color-scheme: light;
+
+    --canvas: #f7f9f8;
+    --surface: #ffffff;
+    --line: #e2e8e5;
+    --ink: #14211d;
+    --muted: #5a6b65;
+    --scrim: #14211d;
+
+    --sidebar: #ffffff;
+    --sidebar-raised: #e9f5f2;
+    --sidebar-text: #5a6b65;
+    --sidebar-active: #115e59;
+
+    --brand: #0f766e;
+    --brand-strong: #115e59;
+    --brand-soft: #e3f4f0;
+    --on-brand: #ffffff;
+
+    --success: #15803d;
+    --warning: #b45309;
+    --danger: #b91c1c;
+    --danger-strong: #991b1b;
+    --on-danger: #ffffff;
+    --info: #0369a1;
+
+    /* Status dots, always shown next to their label */
+    --dot-idle: #7c8fa8;
+    --dot-planned: #0284c7;
+    --dot-doing: #d97706;
+    --dot-review: #7c3aed;
+  }
+  /* Dark Emerald: premium and sleek */
+  [data-theme='emerald'] {
+    color-scheme: dark;
+
+    --canvas: #08130f;
+    --surface: #0e1d18;
+    --line: #21382f;
+    --ink: #e6f1ec;
+    --muted: #94aca2;
+    --scrim: #000000;
+
+    --sidebar: #060f0c;
+    --sidebar-raised: #12291f;
+    --sidebar-text: #94aca2;
+    --sidebar-active: #6ee7b7;
+
+    --brand: #34d399;
+    --brand-strong: #6ee7b7;
+    --brand-soft: #123a2d;
+    --on-brand: #04211a;
+
+    --success: #4ade80;
+    --warning: #fbbf24;
+    --danger: #f87171;
+    --danger-strong: #fca5a5;
+    --on-danger: #2b0808;
+    --info: #7dd3fc;
+
+    --dot-idle: #8fa3b8;
+    --dot-planned: #38bdf8;
+    --dot-doing: #f59e0b;
+    --dot-review: #a78bfa;
+
+    --color-chart-completed: #10a37f;
+    --color-chart-created: #8b5cf6;
+    --color-chart-rest: #4b6358;
+  }
   body {
     @apply bg-canvas font-sans text-ink antialiased;
   }

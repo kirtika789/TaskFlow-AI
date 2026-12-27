@@ -13,10 +13,10 @@ import { formatTime } from '../../lib/format.js';
 
 const TYPES = {
   TASK_ASSIGNED: { icon: UserPlus, tone: 'bg-brand-soft text-brand-strong' },
-  TASK_COMMENTED: { icon: MessageSquare, tone: 'bg-sky-50 text-sky-700' },
-  TASK_DUE_SOON: { icon: AlarmClock, tone: 'bg-amber-50 text-warning' },
-  TASK_OVERDUE: { icon: TriangleAlert, tone: 'bg-red-50 text-danger' },
-  TASK_COMPLETED: { icon: CircleCheck, tone: 'bg-emerald-50 text-success' },
+  TASK_COMMENTED: { icon: MessageSquare, tone: 'bg-info/10 text-info' },
+  TASK_DUE_SOON: { icon: AlarmClock, tone: 'bg-warning/10 text-warning' },
+  TASK_OVERDUE: { icon: TriangleAlert, tone: 'bg-danger/10 text-danger' },
+  TASK_COMPLETED: { icon: CircleCheck, tone: 'bg-success/10 text-success' },
   PROJECT_UPDATED: { icon: FolderKanban, tone: 'bg-brand-soft text-brand-strong' },
 };
 

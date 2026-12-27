@@ -1,7 +1,7 @@
 const variants = {
-  primary: 'bg-brand text-white hover:bg-brand-strong',
+  primary: 'bg-brand text-on-brand hover:bg-brand-strong',
   secondary: 'border border-line bg-surface text-ink hover:bg-canvas',
-  danger: 'bg-danger text-white hover:bg-red-800',
+  danger: 'bg-danger text-on-danger hover:bg-danger-strong',
   ghost: 'text-muted hover:bg-canvas hover:text-ink',
 };
 

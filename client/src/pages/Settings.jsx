@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { changePassword, updateProfile } from '../api/auth.js';
+import AppearanceCard from '../components/layout/AppearanceCard.jsx';
 import SystemStatus from '../components/layout/SystemStatus.jsx';
 import Alert from '../components/ui/Alert.jsx';
 import Avatar, { AVATAR_COLORS } from '../components/ui/Avatar.jsx';
@@ -38,7 +39,7 @@ function ProfileForm() {
                 aria-label={color}
                 checked={form.values.avatar === color}
                 onChange={() => form.setValue('avatar', color)}
-                className={`size-7 cursor-pointer appearance-none rounded-full ring-offset-2 checked:ring-2 checked:ring-ink ${background}`}
+                className={`size-7 cursor-pointer appearance-none rounded-full ring-offset-2 ring-offset-surface checked:ring-2 checked:ring-ink ${background}`}
               />
             ))}
           </div>
@@ -96,10 +97,13 @@ function PasswordForm() {
 export default function Settings() {
   return (
     <>
-      <PageHeader title="Settings" description="Your profile and sign-in details." />
+      <PageHeader title="Settings" description="Your profile, sign-in details and theme." />
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <ProfileForm />
-        <PasswordForm />
+        <div className="space-y-6">
+          <PasswordForm />
+          <AppearanceCard />
+        </div>
       </div>
       <div className="mt-8">
         <SystemStatus />

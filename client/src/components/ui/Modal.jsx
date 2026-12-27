@@ -15,7 +15,7 @@ export default function Modal({ title, onClose, wide = false, children }) {
       ref={ref}
       aria-labelledby={titleId}
       onClose={onClose}
-      className={`m-auto w-[calc(100%-2rem)] rounded-xl bg-surface p-6 text-ink shadow-xl backdrop:bg-ink/50 ${
+      className={`m-auto w-[calc(100%-2rem)] rounded-xl bg-surface p-6 text-ink shadow-xl backdrop:bg-scrim/60 ${
         wide ? 'max-w-3xl' : 'max-w-md'
       }`}
     >

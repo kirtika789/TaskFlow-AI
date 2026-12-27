@@ -26,6 +26,7 @@ Read this first in every session, then check `git status` and open only the file
 - **Redis:** rate limits, cached project task counts, Socket.IO adapter; all have fallbacks
 - **Activity log:** written with every project, task and AI approval, shown in each project's Activity tab
 - **Analytics:** totals, weekly trend, status, priority, people and project progress; filter by team or project
+- **Themes:** Light and Dark Emerald, saved per browser (`client/src/lib/theme.js`)
 - **Calendar and search:** month view of deadlines; search with Ctrl+K
 - **Deployment files:** `render.yaml`, `vercel.json`, `/api/health/live`, `TRUST_PROXY_HOPS`
 - **API:** all endpoints are listed in `docs/API_DOCUMENTATION.md`
@@ -76,6 +77,9 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 - No BullMQ; reminders are a scheduled job with `Notification.dedupeKey`
 - Database connections must stay in UTC (`server/src/lib/prisma.js`)
 - Analytics are cached per project, never per person
+- Theme colours are variables in `client/src/index.css`. Use tokens such as `bg-surface` or `text-on-brand`, never fixed colours, and check both themes
+- `client/public/theme.js` is a separate file because the security policy blocks inline scripts
+- `ROLE_HELP` in `client/src/lib/roles.js` must match the server permissions
 - Pages are loaded on demand in `client/src/App.jsx`
 - Live events carry what changed, never content; pages fetch data through the API
 - `APP_TIMEZONE` (default Asia/Kolkata) decides "today" for reminders, for everyone

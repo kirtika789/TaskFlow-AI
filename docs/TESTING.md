@@ -128,6 +128,18 @@ These tests found one bug, now fixed: managers could remove members.
 | Navigation            | Every route, mobile menu, Escape to close, refresh button     | Edge      |
 | Console               | No errors or warnings                                         | Edge      |
 
+## Results: assignment and themes (27 December 2026)
+
+162 of 162 automated tests passed.
+
+| Area       | Checked                                                                                             | Method                |
+| ---------- | --------------------------------------------------------------------------------------------------- | --------------------- |
+| Assignment | Anyone in the team can be chosen, joins the project once, and is notified; outsiders refused        | Automated, Edge       |
+| Themes     | Switching, reloading, other tabs, previews, phone layout; main pages viewed in Dark Emerald         | Edge                  |
+| Colours    | Text at least 4.5:1 and status dots at least 3:1 in both themes; chart colours for colour blindness | Script                |
+| Role help  | Shown for each role when inviting and in the member list                                            | Edge                  |
+| Regression | Board and roles, 32 checks; Chrome, Firefox and touch, 14 checks                                    | Edge, Chrome, Firefox |
+
 ## Not tested yet
 
 - Anything on the online hosts
