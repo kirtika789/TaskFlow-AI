@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router';
 import Alert from '../components/ui/Alert.jsx';
 import Button from '../components/ui/Button.jsx';
 import Field from '../components/ui/Field.jsx';
+import PasswordField from '../components/ui/PasswordField.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { useForm } from '../hooks/useForm.js';
 
@@ -23,9 +24,8 @@ export default function Login() {
       <form onSubmit={form.handleSubmit} noValidate className="mt-6 space-y-4">
         <Alert>{form.formError}</Alert>
         <Field label="Email" type="email" autoComplete="email" {...form.field('email')} />
-        <Field
+        <PasswordField
           label="Password"
-          type="password"
           autoComplete="current-password"
           {...form.field('password')}
         />

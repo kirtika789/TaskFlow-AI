@@ -121,6 +121,10 @@
   button:not(:disabled) {
     cursor: pointer;
   }
+  /* Edge adds its own eye button next to ours */
+  ::-ms-reveal {
+    display: none;
+  }
   :focus-visible {
     outline: 2px solid var(--color-brand);
     outline-offset: 2px;

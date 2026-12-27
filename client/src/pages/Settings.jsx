@@ -7,6 +7,7 @@ import Avatar, { AVATAR_COLORS } from '../components/ui/Avatar.jsx';
 import Button from '../components/ui/Button.jsx';
 import Card from '../components/ui/Card.jsx';
 import Field from '../components/ui/Field.jsx';
+import PasswordField from '../components/ui/PasswordField.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { useForm } from '../hooks/useForm.js';
@@ -72,15 +73,13 @@ function PasswordForm() {
         <h2 className="font-semibold">Password</h2>
         <p className="mt-1 text-sm text-muted">Changing it signs you out on every other device.</p>
       </div>
-      <Field
+      <PasswordField
         label="Current password"
-        type="password"
         autoComplete="current-password"
         {...form.field('currentPassword')}
       />
-      <Field
+      <PasswordField
         label="New password"
-        type="password"
         autoComplete="new-password"
         hint="At least 8 characters"
         {...form.field('newPassword')}

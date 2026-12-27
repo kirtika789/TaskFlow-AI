@@ -26,6 +26,7 @@ Read this first in every session, then check `git status` and open only the file
 - **Redis:** rate limits, cached project task counts, Socket.IO adapter; all have fallbacks
 - **Activity log:** written with every project, task and AI approval, shown in each project's Activity tab
 - **Analytics:** totals, weekly trend, status, priority, people and project progress; filter by team or project
+- **Password fields:** `PasswordField` has a show and hide button; use it for every password
 - **Themes:** Light and Dark Emerald, saved per browser (`client/src/lib/theme.js`)
 - **Calendar and search:** month view of deadlines; search with Ctrl+K
 - **Deployment files:** `render.yaml`, `vercel.json`, `/api/health/live`, `TRUST_PROXY_HOPS`
