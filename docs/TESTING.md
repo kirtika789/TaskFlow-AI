@@ -130,7 +130,7 @@ These tests found one bug, now fixed: managers could remove members.
 
 ## Results: online (28 December 2026)
 
-163 of 163 automated tests passed. Four people were signed in to https://taskflow-ai-orpin.vercel.app, and all 15 checks passed.
+163 of 163 automated tests passed. Four people were signed in to https://taskflow-ai-orpin.vercel.app, and all 14 checks passed.
 
 | Area           | Checked                                                                                 | Method          |
 | -------------- | --------------------------------------------------------------------------------------- | --------------- |
