@@ -1,9 +1,16 @@
 import { PRIORITIES, TASK_STATUSES } from '../../lib/work.js';
 import Field from '../ui/Field.jsx';
 import OptionList from '../ui/OptionList.jsx';
+import AssigneeField from './AssigneeField.jsx';
 
 /** `canManage` unlocks every field; `canContribute` only the ones an assignee may change. */
-export default function TaskFields({ form, members, canManage = true, canContribute = true }) {
+export default function TaskFields({
+  form,
+  members,
+  teamId,
+  canManage = true,
+  canContribute = true,
+}) {
   return (
     <>
       <Field label="Title" disabled={!canManage} {...form.field('title')} />
@@ -20,14 +27,12 @@ export default function TaskFields({ form, members, canManage = true, canContrib
         <Field as="select" label="Priority" disabled={!canManage} {...form.field('priority')}>
           <OptionList from={PRIORITIES} />
         </Field>
-        <Field as="select" label="Assignee" disabled={!canManage} {...form.field('assigneeId')}>
-          <option value="">Unassigned</option>
-          {members.map(({ user }) => (
-            <option key={user.id} value={user.id}>
-              {user.name}
-            </option>
-          ))}
-        </Field>
+        <AssigneeField
+          field={form.field('assigneeId')}
+          members={members}
+          teamId={teamId}
+          disabled={!canManage}
+        />
         <Field label="Start date" type="date" disabled={!canManage} {...form.field('startDate')} />
         <Field label="Due date" type="date" disabled={!canManage} {...form.field('dueDate')} />
         <Field

@@ -93,8 +93,8 @@ export default function ProjectPeople({ project, members, onChange }) {
     <Card className="max-w-2xl divide-y divide-line">
       <div className="space-y-4 p-5">
         <p className="text-sm text-muted">
-          Tasks can be assigned to the people listed here. Leads can manage the whole project;
-          contributors update the tasks assigned to them.
+          Joining the team does not add someone here. Add them below, or assign them a task. Leads
+          can manage the whole project; contributors update the tasks assigned to them.
         </p>
         {canManage && <AddPerson project={project} members={members} onChange={onChange} />}
         <Alert>{error}</Alert>

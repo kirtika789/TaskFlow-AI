@@ -138,7 +138,7 @@ Owners, admins and managers of the team can open and manage every project in it.
 - Task status: `BACKLOG`, `TODO`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`
 - `sort`: `position` (project lists only), `dueDate` or `createdAt`. Tasks without a due date come last.
 - `beforeId` is the task the moved one should sit above. Leave it out to place the task last. A task that is no longer in that column returns 409.
-- Tasks can be assigned only to project members.
+- Tasks can be assigned to anyone in the team. Someone outside the project is added to it as a contributor.
 - Comments are newest first. Pass `nextCursor` as `cursor` for older ones.
 
 ## AI assistant

@@ -175,12 +175,39 @@ describe('tasks', () => {
     expect((await move(own)).status).toBe(200);
   });
 
-  it('only assigns project members', async () => {
-    const create = (name) =>
-      people.manager.post(`${url}/tasks`).send({ title: 'T', assigneeId: id(name) });
-    expect((await create('member')).status).toBe(201);
-    expect((await create('teammate')).status).toBe(400);
+  it('assigns anyone in the team, adding them to the project once', async () => {
+    const create = (name, agent = people.manager) =>
+      agent.post(`${url}/tasks`).send({ title: 'T', assigneeId: id(name) });
+    const roleOf = async (name) => {
+      const { members } = (await people.manager.get(`${url}/members`)).body.data;
+      return members.find((member) => member.user.id === id(name))?.role;
+    };
     expect((await create('outsider')).status).toBe(400);
+    expect(await roleOf('outsider')).toBeUndefined();
+
+    expect((await people.teammate.get(url)).status).toBe(404);
+    const results = await Promise.all([create('teammate'), create('teammate')]);
+    expect(results.map((result) => result.status)).toEqual([201, 201]);
+    expect(await roleOf('teammate')).toBe('CONTRIBUTOR');
+    expect((await people.teammate.get(url)).status).toBe(200);
+    const added = { projectId: project.id, action: 'member.added' };
+    expect(await prisma.activityLog.count({ where: added })).toBe(1);
+
+    expect((await create('lead')).status).toBe(201);
+    expect(await roleOf('lead')).toBe('LEAD');
+  });
+
+  it('adds a new assignee when a task is edited, but only for managers', async () => {
+    const task = await addTask({ title: 'T', assigneeId: id('member') });
+    const assign = (agent, name) =>
+      agent.patch(`/api/tasks/${task.id}`).send({ assigneeId: id(name) });
+    expect((await assign(people.member, 'teammate')).status).toBe(403);
+    expect((await assign(people.lead, 'outsider')).status).toBe(400);
+    expect((await people.teammate.get(url)).status).toBe(404);
+    expect((await assign(people.lead, 'teammate')).status).toBe(200);
+    expect((await people.teammate.get(url)).status).toBe(200);
+    const told = { userId: id('teammate'), relatedTaskId: task.id, type: 'TASK_ASSIGNED' };
+    expect(await prisma.notification.count({ where: told })).toBe(1);
   });
 
   it('validates fields', async () => {

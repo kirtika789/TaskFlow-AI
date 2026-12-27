@@ -25,7 +25,7 @@ const toFormValues = (task) => ({
   estimatedHours: task.estimatedHours?.toString() ?? '',
 });
 
-function TaskForm({ task, members, onChange, onDelete }) {
+function TaskForm({ task, teamId, members, onChange, onDelete }) {
   const { canManage, canContribute } = task.permissions;
   const [saved, setSaved] = useState(false);
   const form = useStoredForm(toFormValues(task), async (changes) => {
@@ -40,6 +40,7 @@ function TaskForm({ task, members, onChange, onDelete }) {
       <TaskFields
         form={form}
         members={members}
+        teamId={teamId}
         canManage={canManage}
         canContribute={canContribute}
       />
@@ -65,7 +66,7 @@ function TaskForm({ task, members, onChange, onDelete }) {
   );
 }
 
-export default function TaskDialog({ taskId, members, onChange, onClose }) {
+export default function TaskDialog({ taskId, teamId, members, onChange, onClose }) {
   const load = useCallback(() => fetchTask(taskId), [taskId]);
   const { loading, data: task, error, reload, refresh } = useAsync(load);
   const [deleting, setDeleting] = useState(false);
@@ -90,6 +91,7 @@ export default function TaskDialog({ taskId, members, onChange, onClose }) {
             <TaskForm
               task={task}
               members={members}
+              teamId={teamId}
               onChange={changed}
               onDelete={() => setDeleting(true)}
             />

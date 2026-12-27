@@ -30,7 +30,7 @@ Read this first in every session, then check `git status` and open only the file
 - **Deployment files:** `render.yaml`, `vercel.json`, `/api/health/live`, `TRUST_PROXY_HOPS`
 - **API:** all endpoints are listed in `docs/API_DOCUMENTATION.md`
 - **Frontend:** responsive layout, sign-in and sign-up, dashboard, projects, board and list views, task details, My Tasks, teams, invitations, settings
-- **Tests:** 161 automated, in `server/tests/`. They replace `fetch`, so they never use the Gemini quota
+- **Tests:** 162 automated, in `server/tests/`. They replace `fetch`, so they never use the Gemini quota
 
 - **Dependencies added:** bcrypt, jsonwebtoken (phase 2); @dnd-kit/core, @dnd-kit/sortable, @dnd-kit/utilities (phase 3); socket.io, @socket.io/redis-adapter, socket.io-client (phase 5); recharts (phase 6)
 
@@ -65,7 +65,7 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 - General rate limits are raised when `NODE_ENV=test`; the password guess limit is not
 - Project access: owners, admins and managers manage every team project; members see only projects they are added to; a project Lead manages that project
 - Assignees may change only status, description, estimate and subtasks
-- Only project members can be assigned tasks
+- Anyone in the team can be assigned a task; assigning adds them to the project as a contributor (`ensureAssignable`)
 - Board changes take a row lock on the project (`lockProject`), so simultaneous moves cannot collide
 - Dates are `YYYY-MM-DD` strings in the API
 - Gemini is called through its Interactions API with plain `fetch` (`server/src/services/gemini.js`); no SDK

@@ -92,12 +92,28 @@ export async function getTask({ taskId, canManage, canContribute }) {
   return { ...task, subtasks, permissions: { canManage, canContribute } };
 }
 
-async function assertAssignable(tx, projectId, assigneeId) {
+/**
+ * Anyone in the team can be given a task. People outside the project join it as contributors, so
+ * they can open the task. Callers must already be allowed to manage the project.
+ */
+async function ensureAssignable(tx, { userId, projectId, project }, assigneeId) {
   if (!assigneeId) return;
-  const member = await tx.projectMember.findUnique({
-    where: { projectId_userId: { projectId, userId: assigneeId } },
+  const inTeam = await tx.teamMember.findUnique({
+    where: { teamId_userId: { teamId: project.teamId, userId: assigneeId } },
+    select: { user: { select: { name: true } } },
   });
-  if (!member) throw invalidField('assigneeId', 'Tasks can only be assigned to project members');
+  if (!inTeam) throw invalidField('assigneeId', 'Tasks can only be assigned to people in the team');
+  const { count } = await tx.projectMember.createMany({
+    data: { projectId, userId: assigneeId },
+    skipDuplicates: true,
+  });
+  if (count === 0) return;
+  await recordActivity(tx, {
+    userId,
+    projectId,
+    action: 'member.added',
+    metadata: { userId: assigneeId, name: inTeam.user.name },
+  });
 }
 
 /**
@@ -164,7 +180,7 @@ export function createTask(access, input) {
   assertDateOrder(input);
   return changeProject(access, about('task.created'), async (tx, notify) => {
     await lockProject(tx, projectId);
-    await assertAssignable(tx, projectId, input.assigneeId);
+    await ensureAssignable(tx, access, input.assigneeId);
     const task = await insertTask(tx, access, input);
     await recordActivity(tx, {
       userId,
@@ -214,7 +230,7 @@ export function updateTask(access, input) {
     const current = await lockTask(tx, access);
     assertDateOrder(input, current);
     if (input.assigneeId !== current.assigneeId) {
-      await assertAssignable(tx, projectId, input.assigneeId);
+      await ensureAssignable(tx, access, input.assigneeId);
     }
     const data = { ...input, startDate: toDate(input.startDate), dueDate: toDate(input.dueDate) };
     const { status } = input;

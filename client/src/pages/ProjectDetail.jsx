@@ -194,6 +194,7 @@ function ProjectView({ projectId }) {
       {newTaskStatus && (
         <NewTaskDialog
           projectId={projectId}
+          teamId={project.team.id}
           members={members}
           status={newTaskStatus}
           onCreated={reload}
@@ -204,6 +205,7 @@ function ProjectView({ projectId }) {
         <TaskDialog
           key={params.get('task')}
           taskId={params.get('task')}
+          teamId={project.team.id}
           members={members}
           onChange={reload}
           onClose={() => setParam('task', '')}
