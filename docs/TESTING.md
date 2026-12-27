@@ -128,6 +128,22 @@ These tests found one bug, now fixed: managers could remove members.
 | Navigation            | Every route, mobile menu, Escape to close, refresh button     | Edge      |
 | Console               | No errors or warnings                                         | Edge      |
 
+## Results: online (28 December 2026)
+
+163 of 163 automated tests passed. Four people were signed in to https://taskflow-ai-orpin.vercel.app, and all 15 checks passed.
+
+| Area           | Checked                                                                                 | Method          |
+| -------------- | --------------------------------------------------------------------------------------- | --------------- |
+| Accounts       | Sign-up, secure first-party cookie, reload, sign-out, requests from other sites refused | Edge, script    |
+| Live updates   | New members, notifications, and a dragged card seen by another person in about a second | Edge            |
+| Access         | A person outside a project gets 404                                                     | Edge            |
+| AI             | A plan of 12 tasks in 62 seconds; only the 4 approved tasks added                       | Edge, real API  |
+| Layout         | Five pages at phone size, Dark Emerald theme                                            | Edge            |
+| Browsers       | Sign-in and live connection                                                             | Chrome, Firefox |
+| Visitor limits | The real address is counted; invented ones are ignored through Vercel                   | Script          |
+
+This found one problem, now fixed: visitors were counted by a proxy's address and shared sign-in limits.
+
 ## Results: assignment and themes (27 December 2026)
 
 162 of 162 automated tests passed.
@@ -142,7 +158,6 @@ These tests found one bug, now fixed: managers could remove members.
 
 ## Not tested yet
 
-- Anything on the online hosts
 - Live updates across several server instances at once
 - Dragging by touch on a real phone or tablet
 - Safari, screen readers, and load

@@ -7,7 +7,7 @@ Read this first in every session, then check `git status` and open only the file
 - **Project:** TaskFlow AI, an AI-powered project management platform
 - **Goal:** a functional, secure SaaS app for technical interviews and a portfolio
 - **Stack:** React, Vite, Tailwind CSS; Express, Prisma 7.10.1, PostgreSQL 18; Redis, Socket.IO, Gemini, dnd-kit, Recharts
-- **Stage:** phase 7: testing done, deployment files ready. Next: put it online
+- **Stage:** all 7 phases complete; the MVP is online. Next: version 2, when the user asks
 
 ## B. Completed work
 
@@ -31,7 +31,7 @@ Read this first in every session, then check `git status` and open only the file
 - **Deployment files:** `render.yaml`, `vercel.json`, `/api/health/live`, `TRUST_PROXY_HOPS`
 - **API:** all endpoints are listed in `docs/API_DOCUMENTATION.md`
 - **Frontend:** responsive layout, sign-in and sign-up, dashboard, projects, board and list views, task details, My Tasks, teams, invitations, settings
-- **Tests:** 162 automated, in `server/tests/`. They replace `fetch`, so they never use the Gemini quota
+- **Tests:** 163 automated, in `server/tests/`. They replace `fetch`, so they never use the Gemini quota
 
 - **Dependencies added:** bcrypt, jsonwebtoken (phase 2); @dnd-kit/core, @dnd-kit/sortable, @dnd-kit/utilities (phase 3); socket.io, @socket.io/redis-adapter, socket.io-client (phase 5); recharts (phase 6)
 
@@ -41,7 +41,7 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 
 - **Working:** everything in section B
 - **Partial:** live updates cover project pages, teams and notifications. Dashboard, Analytics, Calendar, My Projects and My Tasks refresh fully only when a notification arrives or a team changes
-- **Not implemented:** online frontend (Vercel)
+- **Not implemented:** version 2 features, listed in `README.md`
 - **AI limits:** `gemini-3.8-flash` was overloaded in every test on 26 December 2026, so the backup `gemini-3.6-flash` answered. A plan took about 40 seconds. Google does not publish the free request limits
 - **Limitations:** rejected AI suggestions are not remembered after a reload; suggested phases and dependencies are saved as text in the task description. No password reset or email verification (both need email, planned for version 2). Signing out clears the cookie but does not revoke a copied token; changing the password does
 - **Known bugs:** none. Times saved before the UTC fix were corrected in the local `taskflow` database on 27 December 2026
@@ -50,10 +50,14 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 
 ## D. Next tasks
 
-1. Deploy with the steps in `docs/DEPLOYMENT.md`; correct the Render address in `vercel.json` if needed
-2. Check cookies, sockets, AI request time, database, Redis and `TRUST_PROXY_HOPS` online
-3. Add the live link to the README and write the final status report
-4. Then version 2: password reset and email verification first
+Version 2, in the agreed order. Start only when the user asks.
+
+1. Password reset and email verification (check free email services first)
+2. Invitations by email
+3. Fully live Dashboard, Analytics and Calendar
+4. CSV export
+5. Task dependencies, then a Gantt chart
+6. File attachments and a time zone per person
 
 ## E. Technical decisions
 
@@ -63,7 +67,7 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 - Routes stay thin; database logic lives in `server/src/services/`
 - Outsiders get 404 for teams, members without permission get 403
 - `client/src/lib/roles.js` mirrors the server rules only to hide controls
-- General rate limits are raised when `NODE_ENV=test`; the password guess limit is not
+- General rate limits are raised when `NODE_ENV=test`; the password guess limits (10 per address and account, 50 per account) are not
 - Project access: owners, admins and managers manage every team project; members see only projects they are added to; a project Lead manages that project
 - Assignees may change only status, description, estimate and subtasks
 - Anyone in the team can be assigned a task; assigning adds them to the project as a contributor (`ensureAssignable`)
@@ -104,12 +108,12 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 - **Branch:** `main`. Run `git log -1` for the latest commit
 - **Commit identity:** Kirtika
 - **Remote:** `origin`, https://github.com/kirtika789/TaskFlow-AI (private)
-- **Last push:** phase 7 testing and deployment files. Run `git status -sb` to see unpushed commits
+- **Last push:** online deployment. Run `git status -sb` to see unpushed commits
 
 ## H. Deployment
 
 - **Local:** working
-- **Online:** backend live on Render with Neon and Upstash (28 December 2026). Frontend on Vercel still to do; steps in `docs/DEPLOYMENT.md`
+- **Online:** https://taskflow-ai-orpin.vercel.app (Vercel), https://taskflow-ai-api-w466.onrender.com (Render), Neon, Upstash. Pushing to `main` redeploys
+- **Demo data online:** team "Launch Crew" with asha, ben, maya and leo (`<name>.demo@example.com`). The user asked to keep it and has the password; it is not stored in the repository
 - **Variables:** listed in `server/.env.example` and `docs/DEPLOYMENT.md`
-
-- **Check online:** the backend is `https://taskflow-ai-api-w466.onrender.com`, set in `vercel.json`; behind the frontend rewrite, `req.ip` may be the proxy, which would make visitors share rate limits. The server logs the forwarded address count to help set `TRUST_PROXY_HOPS`
+- **Proxies:** `TRUST_PROXY_HOPS` is 4 in `render.yaml`, checked online

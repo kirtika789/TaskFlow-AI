@@ -1,6 +1,6 @@
 # Deployment
 
-> **The backend is online** (28 December 2026). The frontend is not deployed yet.
+> **Online since 28 December 2026.** Website: https://taskflow-ai-orpin.vercel.app. Backend: https://taskflow-ai-api-w466.onrender.com. Pushing to `main` redeploys both.
 
 ## Services
 
@@ -62,10 +62,11 @@ In Render, set `CLIENT_ORIGIN` to the Vercel address, without a slash at the end
 - Register, sign in, reload, sign out
 - Open one project as two people and move a task
 - Generate an AI plan
-- In Render's logs, find `Request with N forwarded addresses` for a visit through the Vercel address. If N is not 1, confirm which proxies added the addresses, then set `TRUST_PROXY_HOPS` to match. A wrong value makes visitors share sign-in limits.
+- Visitor counting: `TRUST_PROXY_HOPS` is 4 in `render.yaml`, checked online. Requests through Vercel are counted by the visitor's real address. Check it again if the hosts change.
 
 ## Design consequences
 
+- **Direct requests to the backend:** a caller who skips Vercel can invent an address and avoid the limits per address. Wrong passwords are therefore also limited to 50 per account in 15 minutes, whatever the address.
 - **Cookies:** Vercel passes `/api/*` to the backend, so the login cookie stays first-party.
 - **Sockets:** they connect directly to the backend with a short-lived token.
 - **Reminders:** they cannot run while the backend sleeps. They catch up when it wakes. A free uptime service can call `/api/health/live`, which does not wake the database.

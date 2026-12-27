@@ -2,7 +2,7 @@
 
 An AI-powered project management platform for individuals and teams: plan projects, organise work on a Kanban board, and turn an idea into reviewable tasks.
 
-> **Status:** all planned MVP features work locally. Online deployment is prepared but not done yet. See [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md).
+> **Live:** https://taskflow-ai-orpin.vercel.app. All planned MVP features work locally and online.
 
 ## Features
 
@@ -107,7 +107,9 @@ Taken from the running app with demo data.
 
 ## Live demo
 
-Not online yet. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) has the steps.
+https://taskflow-ai-orpin.vercel.app
+
+It runs on free hosting: after 15 idle minutes the first request takes about a minute.
 
 ## Documentation
 
