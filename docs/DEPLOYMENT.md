@@ -1,6 +1,6 @@
 # Deployment
 
-> **Not online yet.** The production build was tested on a local computer on 27 December 2026. The steps below have not yet been carried out on the hosts.
+> **The backend is online** (28 December 2026). The frontend is not deployed yet.
 
 ## Services
 
@@ -45,7 +45,7 @@ Enter secrets only in the hosts' dashboards, never in Git or in a chat.
 3. Wait for the deployment. Database migrations run at every start.
 4. Open `https://<service>.onrender.com/api/health`. All three services should be `up`.
 
-If the address is not `https://taskflow-ai-api.onrender.com`, replace that address everywhere in `vercel.json` (the rewrite, and `https://` and `wss://` in the security policy), then commit and push.
+If the address is not `https://taskflow-ai-api-w466.onrender.com`, replace that address everywhere in `vercel.json` (the rewrite, and `https://` and `wss://` in the security policy), then commit and push.
 
 ### 4. Vercel (frontend)
 

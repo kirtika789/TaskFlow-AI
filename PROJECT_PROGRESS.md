@@ -41,7 +41,7 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 
 - **Working:** everything in section B
 - **Partial:** live updates cover project pages, teams and notifications. Dashboard, Analytics, Calendar, My Projects and My Tasks refresh fully only when a notification arrives or a team changes
-- **Not implemented:** online deployment
+- **Not implemented:** online frontend (Vercel)
 - **AI limits:** `gemini-3.8-flash` was overloaded in every test on 26 December 2026, so the backup `gemini-3.6-flash` answered. A plan took about 40 seconds. Google does not publish the free request limits
 - **Limitations:** rejected AI suggestions are not remembered after a reload; suggested phases and dependencies are saved as text in the task description. No password reset or email verification (both need email, planned for version 2). Signing out clears the cookie but does not revoke a copied token; changing the password does
 - **Known bugs:** none. Times saved before the UTC fix were corrected in the local `taskflow` database on 27 December 2026
@@ -109,7 +109,7 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 ## H. Deployment
 
 - **Local:** working
-- **Online:** not done. Needs the user's Neon, Upstash, Render and Vercel accounts; steps in `docs/DEPLOYMENT.md`
+- **Online:** backend live on Render with Neon and Upstash (28 December 2026). Frontend on Vercel still to do; steps in `docs/DEPLOYMENT.md`
 - **Variables:** listed in `server/.env.example` and `docs/DEPLOYMENT.md`
-- **Open question:** whether Render asks for a payment method
-- **Check online:** `vercel.json` assumes `https://taskflow-ai-api.onrender.com`; behind the frontend rewrite, `req.ip` may be the proxy, which would make visitors share rate limits. The server logs the forwarded address count to help set `TRUST_PROXY_HOPS`
+
+- **Check online:** the backend is `https://taskflow-ai-api-w466.onrender.com`, set in `vercel.json`; behind the frontend rewrite, `req.ip` may be the proxy, which would make visitors share rate limits. The server logs the forwarded address count to help set `TRUST_PROXY_HOPS`
