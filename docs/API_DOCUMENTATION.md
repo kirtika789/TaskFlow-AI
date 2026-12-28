@@ -182,6 +182,18 @@ People see and change only their own.
 
 Types: `TASK_ASSIGNED`, `TASK_COMMENTED`, `TASK_COMPLETED`, `TASK_DUE_SOON`, `TASK_OVERDUE`, `PROJECT_UPDATED`
 
+## Files
+
+| Endpoint                                        | Input                                                                      | Result                                                  |
+| ----------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `POST /api/tasks/:taskId/attachments?name=`     | The file itself as the body, with `Content-Type: application/octet-stream` | 201 `{ attachment }`                                    |
+| `GET /api/tasks/:taskId/attachments/:fileId`    |                                                                            | The file. Images open in the browser, the rest download |
+| `DELETE /api/tasks/:taskId/attachments/:fileId` |                                                                            | 204                                                     |
+
+Anyone who can see the project can read files. The assignee, the task's creator and managers can add them. Managers can delete any file, others only their own. Accepted: PNG, JPG, GIF, WebP, PDF, TXT, MD, CSV, DOCX, XLSX, PPTX and ZIP; the content must match the name. Limits: 2 MB a file, 20 MB a project and 200 MB in total (413 `STORAGE_FULL`), and 20 uploads a minute.
+
+Registration and `PATCH /api/auth/me` accept an optional `timeZone`, such as `Asia/Kolkata`.
+
 ## Task dependencies
 
 Only for people who manage the project. Both tasks must be in the same project.
@@ -211,7 +223,7 @@ Connect with `auth: { token }` from `GET /api/auth/socket-token`. A refused conn
 | `team:changed`       | `teamId`. Fetch the data through the API                                 |
 | `access:changed`     | `projectIds` to join again, because the person's access changed          |
 
-Change types: `project.updated`, `project.deleted`, `members.changed`, `task.created`, `task.updated`, `task.moved`, `task.deleted`, `tasks.added`, `subtask.changed`, `comment.created`, `comment.deleted`, `dependencies.changed`
+Change types: `project.updated`, `project.deleted`, `members.changed`, `task.created`, `task.updated`, `task.moved`, `task.deleted`, `tasks.added`, `subtask.changed`, `comment.created`, `comment.deleted`, `dependencies.changed`, `attachment.added`, `attachment.deleted`
 
 Send the socket's id as `X-Socket-Id` with API requests to avoid being told about your own changes.
 

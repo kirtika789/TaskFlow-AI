@@ -160,3 +160,28 @@ describe('profile', () => {
     expect((await login(sandbox.email('pwd'), 'a new password')).status).toBe(200);
   });
 });
+
+describe('time zone', () => {
+  it('is taken from the browser at registration and can be changed', async () => {
+    const register = (name, timeZone) =>
+      request(app)
+        .post('/api/auth/register')
+        .send({ name, email: sandbox.email(name), password: PASSWORD, timeZone });
+    const first = await register('zone', 'Europe/London');
+    expect(first.body.data.user.timeZone).toBe('Europe/London');
+    // An unknown zone from an unusual browser must not block signing up.
+    const second = await register('oddzone', 'Mars/Base');
+    expect(second.status).toBe(201);
+    expect(second.body.data.user.timeZone).toBeTruthy();
+
+    const patch = (timeZone) =>
+      request(app)
+        .patch('/api/auth/me')
+        .set('Cookie', cookieOf(first))
+        .set('Origin', process.env.CLIENT_ORIGIN ?? 'http://localhost:5173')
+        .send({ timeZone });
+    expect((await patch('Mars/Base')).status).toBe(400);
+    expect((await patch('Asia/Tokyo')).body.data.user.timeZone).toBe('Asia/Tokyo');
+    expect((await me(cookieOf(first))).body.data.user.timeZone).toBe('Asia/Tokyo');
+  });
+});

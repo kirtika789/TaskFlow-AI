@@ -63,6 +63,10 @@ Fields added to the original specification:
 
 Creating, editing and moving tasks takes a row lock on the project first. Simultaneous moves in one project run one after another, and other projects are unaffected. The browser moves the card immediately, then reloads the saved order, which also puts the card back if saving failed.
 
+## Files
+
+Files are stored in PostgreSQL, so no other service is needed. `AttachmentContent` holds the bytes apart from `Attachment`, so task lists never load them. Size limits are checked under the project lock. The total limit keeps files from filling the free database; simultaneous uploads in different projects can pass it by a few megabytes. HTML and SVG are refused because they can run scripts.
+
 ## Task dependencies
 
 `TaskDependency` links two tasks of one project. Adding a link takes the project lock and searches the existing links, so even simultaneous requests cannot form a circle. `assertReady` runs under the same lock before a status changes. Deleting a task removes its links.
@@ -110,7 +114,7 @@ Tasks approved together are linked as real dependencies. The phase, and dependen
 
 People are never told about their own actions, and only people who can still open the project are told. Tasks added from an AI plan do not notify anyone.
 
-Reminders run at startup and every 15 minutes in `server/src/services/reminders.js`. A unique `dedupeKey` (kind, task, due date, assignee) means each is sent once, even with several servers. `APP_TIMEZONE` decides when a day starts, for everyone.
+Reminders run at startup and every 15 minutes in `server/src/services/reminders.js`. A unique `dedupeKey` (kind, task, due date, assignee) means each is sent once, even with several servers. A day starts by the assignee's own `User.timeZone`, or `APP_TIMEZONE` if none is saved. Analytics use `APP_TIMEZONE` for everyone, because their results are cached per project.
 
 ## Analytics
 

@@ -14,14 +14,19 @@ function describe(task, today) {
   return ['TASK_DUE_SOON', 'due-soon', `${title} is due ${due === today ? 'today' : 'tomorrow'}`];
 }
 
+const DAY_MS = 24 * 60 * 60_000;
+/** Where the day starts first. No one is further ahead. */
+const EARLIEST_ZONE = 'Pacific/Kiritimati';
+
+const dayAfter = (day) => fromDate(new Date(toDate(day).getTime() + DAY_MS));
+
 /**
- * Reminds assignees about unfinished tasks due by tomorrow. Safe to run at any time, repeatedly,
- * or on several servers: the unique dedupeKey allows one reminder of each kind per person, task
- * and due date. A missed run is caught up by the next one.
+ * Reminds assignees about unfinished tasks due by tomorrow in their own time zone. Safe to run at
+ * any time, repeatedly, or on several servers: the unique dedupeKey allows one reminder of each
+ * kind per person, task and due date. A missed run is caught up by the next one.
  */
 export async function sendReminders({ now = new Date(), where = {} } = {}) {
-  const today = localDate(now);
-  const tomorrow = new Date(toDate(today).getTime() + 24 * 60 * 60_000);
+  const latest = toDate(dayAfter(localDate(now, EARLIEST_ZONE)));
   let sent = 0;
   let cursor;
   for (;;) {
@@ -30,27 +35,37 @@ export async function sendReminders({ now = new Date(), where = {} } = {}) {
         AND: [where],
         status: { not: 'DONE' },
         assigneeId: { not: null },
-        dueDate: { lte: tomorrow },
+        dueDate: { lte: latest },
         project: { status: { not: 'COMPLETED' } },
       },
-      select: { id: true, title: true, dueDate: true, assigneeId: true, projectId: true },
+      select: {
+        id: true,
+        title: true,
+        dueDate: true,
+        assigneeId: true,
+        projectId: true,
+        assignee: { select: { timeZone: true } },
+      },
       orderBy: { id: 'asc' },
       take: BATCH,
       ...(cursor && { cursor: { id: cursor }, skip: 1 }),
     });
     if (tasks.length === 0) return sent;
+    const data = tasks.flatMap((task) => {
+      const today = localDate(now, task.assignee.timeZone ?? undefined);
+      if (fromDate(task.dueDate) > dayAfter(today)) return [];
+      const [type, key, message] = describe(task, today);
+      return {
+        userId: task.assigneeId,
+        type,
+        message,
+        relatedTaskId: task.id,
+        relatedProjectId: task.projectId,
+        dedupeKey: `${key}:${task.id}:${fromDate(task.dueDate)}:${task.assigneeId}`,
+      };
+    });
     const created = await prisma.notification.createManyAndReturn({
-      data: tasks.map((task) => {
-        const [type, key, message] = describe(task, today);
-        return {
-          userId: task.assigneeId,
-          type,
-          message,
-          relatedTaskId: task.id,
-          relatedProjectId: task.projectId,
-          dedupeKey: `${key}:${task.id}:${fromDate(task.dueDate)}:${task.assigneeId}`,
-        };
-      }),
+      data,
       skipDuplicates: true,
       omit: { dedupeKey: true },
     });

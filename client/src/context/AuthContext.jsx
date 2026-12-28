@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as authApi from '../api/auth.js';
 import { getErrorMessage, onSessionEnd } from '../api/client.js';
 import { AuthContext } from '../hooks/useAuth.js';
+import { browserTimeZone } from '../lib/timeZone.js';
 
 /** status: loading | authenticated | anonymous | error */
 export default function AuthProvider({ children }) {
@@ -31,7 +32,9 @@ export default function AuthProvider({ children }) {
       ...state,
       setUser,
       login: async (input) => setUser(await authApi.login(input)),
-      register: async (input) => setUser(await authApi.register(input)),
+      register: async (input) => {
+        setUser(await authApi.register({ ...input, timeZone: browserTimeZone() }));
+      },
       logout: async () => {
         await authApi.logout();
         setState({ status: 'anonymous', user: null, signedOut: true });

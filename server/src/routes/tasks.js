@@ -1,8 +1,12 @@
-import { Router } from 'express';
-import { forbidden } from '../lib/errors.js';
+import express, { Router } from 'express';
+import { env } from '../config/env.js';
+import { AppError, forbidden } from '../lib/errors.js';
+import { contentDisposition } from '../lib/files.js';
 import { parseBody, parseId } from '../lib/validate.js';
 import { getSocketId, requireAuth } from '../middleware/auth.js';
+import { createLimiter } from '../middleware/rateLimit.js';
 import { getTaskAccess } from '../services/access.js';
+import * as attachments from '../services/attachments.js';
 import { addDependency, removeDependency } from '../services/dependencies.js';
 import * as tasks from '../services/tasks.js';
 import * as schemas from './schemas.js';
@@ -68,6 +72,47 @@ task.post('/dependencies', requireManage, async (req, res) => {
 
 task.delete('/dependencies/:id', requireManage, async (req, res) => {
   await removeDependency(req.access, parseId(req.params.id, 'That dependency no longer exists'));
+  res.status(204).end();
+});
+
+const uploadLimiter = createLimiter({
+  name: 'upload',
+  windowMs: 60_000,
+  limit: env.NODE_ENV === 'test' ? 10_000 : 20,
+  keyGenerator: (req) => req.user.id,
+});
+const readFile = express.raw({
+  type: 'application/octet-stream',
+  limit: attachments.MAX_FILE_BYTES,
+});
+/** Reads the body only after the permission checks, so nobody else can send large files. */
+function parseFile(req, res, next) {
+  readFile(req, res, (error) =>
+    next(
+      error?.type === 'entity.too.large'
+        ? new AppError(413, 'PAYLOAD_TOO_LARGE', 'Files can be up to 2 MB')
+        : error,
+    ),
+  );
+}
+
+task.post('/attachments', requireContribute, uploadLimiter, parseFile, async (req, res) => {
+  const { name } = schemas.uploadQuerySchema.parse(req.query);
+  const attachment = await attachments.addAttachment(req.access, { name, content: req.body });
+  res.status(201).json({ data: { attachment } });
+});
+
+const fileId = (req) => parseId(req.params.id, 'File not found');
+
+task.get('/attachments/:id', async (req, res) => {
+  const file = await attachments.readAttachment(req.access, fileId(req));
+  res.set('Content-Type', file.mimeType);
+  res.set('Content-Disposition', contentDisposition(file));
+  res.send(file.data);
+});
+
+task.delete('/attachments/:id', async (req, res) => {
+  await attachments.deleteAttachment(req.access, fileId(req));
   res.status(204).end();
 });
 

@@ -3,6 +3,7 @@ import { conflict, forbidden, invalidField, notFound } from '../lib/errors.js';
 import { prisma } from '../lib/prisma.js';
 import { visibleProjects } from './access.js';
 import { recordActivity } from './activity.js';
+import { attachmentFields } from './attachments.js';
 import { assertReady } from './dependencies.js';
 import { changeProject, publish } from './events.js';
 import { lockProject } from './projects.js';
@@ -21,7 +22,7 @@ const summaryInclude = {
   completer: person,
   project: { select: { id: true, name: true } },
   subtasks: { select: { isCompleted: true } },
-  _count: { select: { comments: true } },
+  _count: { select: { comments: true, attachments: true } },
   dependsOn: { select: { dependsOn: linkedTask }, orderBy: linkOrder },
 };
 
@@ -35,6 +36,7 @@ function toSummary({ subtasks, _count, dependsOn, ...task }) {
     subtaskCount: subtasks.length,
     subtaskDoneCount: subtasks.filter((subtask) => subtask.isCompleted).length,
     commentCount: _count.comments,
+    attachmentCount: _count.attachments,
   };
 }
 
@@ -99,9 +101,15 @@ export async function getTask({ taskId, canManage, canContribute }) {
     select: { task: linkedTask },
     orderBy: [{ createdAt: 'asc' }, { taskId: 'asc' }],
   });
+  const attachments = await prisma.attachment.findMany({
+    where: { taskId },
+    select: attachmentFields,
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+  });
   return {
     ...task,
     subtasks,
+    attachments,
     neededBy: neededBy.map((link) => link.task),
     permissions: { canManage, canContribute },
   };

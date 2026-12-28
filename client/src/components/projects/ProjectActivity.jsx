@@ -32,6 +32,8 @@ const DESCRIPTIONS = {
   'task.deleted': ({ title }) => `deleted “${title}”`,
   'dependency.added': ({ title, dependsOn }) => `made “${title}” wait for “${dependsOn}”`,
   'dependency.removed': ({ title, dependsOn }) => `stopped “${title}” waiting for “${dependsOn}”`,
+  'attachment.added': ({ title, name }) => `added the file “${name}” to “${title}”`,
+  'attachment.deleted': ({ title, name }) => `deleted the file “${name}” from “${title}”`,
   'comment.created': ({ title }) => `commented on “${title}”`,
   'ai.tasks_added': ({ count }) => `added ${plural(count, 'task')} from an AI plan`,
 };

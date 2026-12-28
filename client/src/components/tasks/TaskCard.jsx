@@ -1,6 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, ListChecks, MessageSquare } from 'lucide-react';
+import { GripVertical, ListChecks, MessageSquare, Paperclip } from 'lucide-react';
 import Avatar from '../ui/Avatar.jsx';
 import { DueDate, PriorityBadge, WaitingBadge } from '../ui/Badges.jsx';
 
@@ -35,6 +35,13 @@ export function TaskCardView({ task, onOpen, handle, className = '' }) {
             <MessageSquare className="size-3.5" aria-hidden="true" />
             <span className="sr-only">Comments:</span>
             {task.commentCount}
+          </span>
+        )}
+        {task.attachmentCount > 0 && (
+          <span className="inline-flex items-center gap-1">
+            <Paperclip className="size-3.5" aria-hidden="true" />
+            <span className="sr-only">Files:</span>
+            {task.attachmentCount}
           </span>
         )}
         {task.assignee && (

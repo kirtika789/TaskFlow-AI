@@ -202,6 +202,19 @@ describe('deadline reminders', () => {
     expect(await remind()).toBe(0);
   });
 
+  it("uses each assignee's own time zone", async () => {
+    const zone = (name, timeZone) =>
+      people[name].patch('/api/auth/me').send({ timeZone }).expect(200);
+    // At 10:30 UTC on the 10th it is already the 11th on Kiritimati, and still the 9th in Niue.
+    const at = new Date('2030-03-10T10:30:00Z');
+    await addTask({ title: 'Trip', assigneeId: id('ann'), dueDate: '2030-03-12' });
+    await zone('ann', 'Pacific/Niue');
+    expect(await remind(at)).toBe(0);
+    await zone('ann', 'Pacific/Kiritimati');
+    expect(await remind(at)).toBe(1);
+    await zone('ann', 'Asia/Kolkata');
+  });
+
   it('reminds again when it becomes overdue, moves, or changes hands', async () => {
     const task = await addTask({ assigneeId: id('ann'), dueDate: '2030-03-10' });
     expect(await remind()).toBe(1);

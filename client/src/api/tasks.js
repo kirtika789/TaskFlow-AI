@@ -27,6 +27,16 @@ export const addDependency = (taskId, dependsOnId) =>
 export const removeDependency = (taskId, dependsOnId) =>
   api.delete(`/tasks/${taskId}/dependencies/${dependsOnId}`);
 
+export const attachmentUrl = (taskId, id) => `/api/tasks/${taskId}/attachments/${id}`;
+export const uploadAttachment = (taskId, file) =>
+  api.post(`/tasks/${taskId}/attachments`, file, {
+    params: { name: file.name },
+    headers: { 'Content-Type': 'application/octet-stream' },
+    // Slow connections need longer than other requests.
+    timeout: 60_000,
+  });
+export const deleteAttachment = (taskId, id) => api.delete(`/tasks/${taskId}/attachments/${id}`);
+
 export const createSubtask = (taskId, title) => api.post(`/tasks/${taskId}/subtasks`, { title });
 export const updateSubtask = (taskId, id, input) =>
   api.patch(`/tasks/${taskId}/subtasks/${id}`, input);

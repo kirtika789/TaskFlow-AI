@@ -64,6 +64,8 @@ model User {
   avatar       String?
   /// Embedded in JWTs; incrementing it revokes every token issued earlier.
   tokenVersion Int      @default(0)
+  /// IANA name such as Asia/Kolkata. Null means APP_TIMEZONE.
+  timeZone     String?  @db.VarChar(64)
   createdAt    DateTime @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @db.Timestamptz(3)
 
@@ -78,6 +80,7 @@ model User {
   notifications      Notification[]
   activities         ActivityLog[]
   aiHistory          AIHistory[]
+  attachments        Attachment[]
 }
 
 model Team {
@@ -196,6 +199,7 @@ model Task {
   notifications Notification[]
   dependsOn     TaskDependency[] @relation("Dependent")
   neededBy      TaskDependency[] @relation("Prerequisite")
+  attachments   Attachment[]
 
   @@index([projectId, status, position])
   @@index([assigneeId, status])
@@ -229,6 +233,31 @@ model Subtask {
   task Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
 
   @@index([taskId, createdAt])
+}
+
+model Attachment {
+  id         String   @id @default(uuid()) @db.Uuid
+  taskId     String   @db.Uuid
+  uploadedBy String?  @db.Uuid
+  name       String   @db.VarChar(200)
+  mimeType   String   @db.VarChar(100)
+  size       Int
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  task     Task               @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploader User?              @relation(fields: [uploadedBy], references: [id], onDelete: SetNull)
+  content  AttachmentContent?
+
+  @@index([taskId, createdAt])
+  @@index([uploadedBy])
+}
+
+/// Kept apart from Attachment, so listing files never loads them.
+model AttachmentContent {
+  attachmentId String @id @db.Uuid
+  data         Bytes
+
+  attachment Attachment @relation(fields: [attachmentId], references: [id], onDelete: Cascade)
 }
 
 model Comment {

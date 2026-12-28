@@ -1,15 +1,8 @@
 import 'dotenv/config';
 import { z } from 'zod';
+import { isTimeZone } from '../lib/timezone.js';
 
 const blankToUndefined = (value) => (value === '' ? undefined : value);
-
-function isTimeZone(timeZone) {
-  try {
-    return Boolean(new Intl.DateTimeFormat('en', { timeZone }));
-  } catch {
-    return false;
-  }
-}
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -40,7 +33,7 @@ const schema = z.object({
       .optional(),
   ),
   JWT_SECRET: z.string({ error: 'is required' }).min(32, 'must be at least 32 characters'),
-  /** Decides when "today" starts for deadline reminders. */
+  /** Decides when "today" starts, for analytics and for people who have not chosen their own. */
   APP_TIMEZONE: z.preprocess(
     blankToUndefined,
     z.string().default('Asia/Kolkata').refine(isTimeZone, 'must be a time zone like Asia/Kolkata'),

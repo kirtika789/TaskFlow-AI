@@ -6,6 +6,7 @@ import { env } from '../config/env.js';
 import { conflict, invalidField, unauthorized } from '../lib/errors.js';
 import { hashPassword, newPasswordSchema, verifyPassword } from '../lib/passwords.js';
 import { prisma } from '../lib/prisma.js';
+import { isTimeZone } from '../lib/timezone.js';
 import { createSocketToken, endSession, startSession } from '../lib/session.js';
 import { emailSchema, parseBody, requiredText } from '../lib/validate.js';
 import { requireAuth } from '../middleware/auth.js';
@@ -17,14 +18,18 @@ export const AVATAR_COLORS = ['teal', 'sky', 'violet', 'rose', 'amber', 'slate']
 
 const currentPassword = z.string({ error: 'Enter your password' }).min(1, 'Enter your password');
 
+const timeZone = z.string().max(64).refine(isTimeZone, 'Choose a time zone from the list');
+
 const registerSchema = z.object({
   name: requiredText('Name', 100),
   email: emailSchema,
   password: newPasswordSchema,
+  // Sent by the browser. An unknown name must not stop anyone from signing up.
+  timeZone: timeZone.optional().catch(undefined),
 });
 const loginSchema = z.object({ email: emailSchema, password: currentPassword });
 const profileSchema = z
-  .object({ name: requiredText('Name', 100), avatar: z.enum(AVATAR_COLORS) })
+  .object({ name: requiredText('Name', 100), avatar: z.enum(AVATAR_COLORS), timeZone })
   .partial()
   .refine((value) => Object.keys(value).length > 0, 'Nothing to update');
 const passwordSchema = z.object({ currentPassword, newPassword: newPasswordSchema });
@@ -62,22 +67,23 @@ const guessLimiter = [
   }),
 ];
 
-const toProfile = ({ id, name, email, avatar, createdAt }) => ({
+const toProfile = ({ id, name, email, avatar, timeZone, createdAt }) => ({
   id,
   name,
   email,
   avatar,
+  timeZone: timeZone ?? env.APP_TIMEZONE,
   createdAt,
 });
 
 export const authRouter = Router();
 
 authRouter.post('/register', accountLimiter, async (req, res) => {
-  const { name, email, password } = parseBody(registerSchema, req);
+  const { password, ...input } = parseBody(registerSchema, req);
   const passwordHash = await hashPassword(password);
   let user;
   try {
-    user = await prisma.user.create({ data: { name, email, passwordHash } });
+    user = await prisma.user.create({ data: { ...input, passwordHash } });
   } catch (error) {
     if (error.code === 'P2002') throw conflict('An account with this email already exists');
     throw error;

@@ -11,15 +11,19 @@ import PasswordField from '../components/ui/PasswordField.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { useForm } from '../hooks/useForm.js';
+import { timeZones } from '../lib/timeZone.js';
 
 function ProfileForm() {
   const { user, setUser } = useAuth();
   const [saved, setSaved] = useState(false);
-  const form = useForm({ name: user.name, avatar: user.avatar ?? 'teal' }, async (values) => {
-    setSaved(false);
-    setUser(await updateProfile(values));
-    setSaved(true);
-  });
+  const form = useForm(
+    { name: user.name, avatar: user.avatar ?? 'teal', timeZone: user.timeZone },
+    async (values) => {
+      setSaved(false);
+      setUser(await updateProfile(values));
+      setSaved(true);
+    },
+  );
 
   return (
     <Card as="form" onSubmit={form.handleSubmit} noValidate className="space-y-5 p-6">
@@ -48,6 +52,18 @@ function ProfileForm() {
       </div>
       <Field label="Name" autoComplete="name" {...form.field('name')} />
       <Field label="Email" value={user.email} disabled hint="Your email cannot be changed yet." />
+      <Field
+        as="select"
+        label="Time zone"
+        hint="Decides when you are reminded about deadlines."
+        {...form.field('timeZone')}
+      >
+        {timeZones(user.timeZone).map((zone) => (
+          <option key={zone} value={zone}>
+            {zone.replaceAll('_', ' ')}
+          </option>
+        ))}
+      </Field>
       <Alert>{form.formError}</Alert>
       {saved && <Alert tone="success">Profile saved.</Alert>}
       <Button type="submit" busy={form.busy}>

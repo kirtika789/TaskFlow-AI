@@ -10,6 +10,7 @@ import Button from '../ui/Button.jsx';
 import ConfirmDialog from '../ui/ConfirmDialog.jsx';
 import Modal from '../ui/Modal.jsx';
 import { LoadError, Loading } from '../ui/States.jsx';
+import Attachments from './Attachments.jsx';
 import Comments from './Comments.jsx';
 import Dependencies from './Dependencies.jsx';
 import Subtasks from './Subtasks.jsx';
@@ -100,6 +101,7 @@ export default function TaskDialog({ taskId, teamId, members, tasks, onChange, o
             />
             <Subtasks task={task} onChange={changed} />
             <Dependencies task={task} tasks={tasks} onChange={changed} onOpen={onOpen} />
+            <Attachments task={task} onChange={changed} />
             <Comments task={task} onChange={onChange} />
             <p className="border-t border-line pt-4 text-xs text-muted">
               Created {formatTime(task.createdAt)} · Updated {formatTime(task.updatedAt)}
@@ -112,7 +114,7 @@ export default function TaskDialog({ taskId, teamId, members, tasks, onChange, o
       {deleting && (
         <ConfirmDialog
           title="Delete this task?"
-          description="Its subtasks and comments are deleted too. This cannot be undone."
+          description="Its subtasks, files and comments are deleted too. This cannot be undone."
           confirmLabel="Delete task"
           onConfirm={async () => {
             await deleteTask(taskId);

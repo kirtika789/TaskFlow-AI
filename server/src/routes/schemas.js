@@ -80,6 +80,8 @@ export const myTasksQuerySchema = taskFilters.extend({
 
 export const dependencySchema = z.object({ dependsOnId: z.uuid('Choose a task') });
 
+export const uploadQuerySchema = z.object({ name: requiredText('File name', 200) });
+
 export const createSubtaskSchema = z.object({ title: requiredText('Subtask', 200) });
 export const updateSubtaskSchema = z
   .object({ title: requiredText('Subtask', 200), isCompleted: z.boolean() })
