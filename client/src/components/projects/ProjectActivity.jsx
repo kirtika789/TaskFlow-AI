@@ -28,7 +28,9 @@ const DESCRIPTIONS = {
   'member.removed': ({ name }) => `removed ${name}`,
   'task.created': ({ title }) => `created “${title}”`,
   'task.updated': ({ title, fields }) => `updated “${title}” (${listFields(fields)})`,
-  'task.moved': ({ title, from, to }) => `moved “${title}” from ${status(from)} to ${status(to)}`,
+  'task.moved': ({ title, from, to, fromName, toName }) =>
+    `moved “${title}” from ${fromName ?? status(from)} to ${toName ?? status(to)}`,
+  'columns.changed': () => 'changed the board columns',
   'task.deleted': ({ title }) => `deleted “${title}”`,
   'dependency.added': ({ title, dependsOn }) => `made “${title}” wait for “${dependsOn}”`,
   'dependency.removed': ({ title, dependsOn }) => `stopped “${title}” waiting for “${dependsOn}”`,

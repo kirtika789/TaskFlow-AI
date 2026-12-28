@@ -25,3 +25,6 @@ export const generateReport = (id) =>
     .post(`/projects/${id}/reports`, undefined, { timeout: 100_000 })
     .then((response) => response.data.data.report);
 export const deleteReport = (id, reportId) => api.delete(`/projects/${id}/reports/${reportId}`);
+
+/** The complete list, in order. An empty one brings back the standard columns. */
+export const saveColumns = (id, columns) => api.put(`/projects/${id}/columns`, { columns });

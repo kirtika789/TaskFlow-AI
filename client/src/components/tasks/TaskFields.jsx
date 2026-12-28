@@ -1,11 +1,15 @@
-import { PRIORITIES, TASK_STATUSES } from '../../lib/work.js';
+import { PRIORITIES } from '../../lib/work.js';
 import Field from '../ui/Field.jsx';
 import OptionList from '../ui/OptionList.jsx';
 import AssigneeField from './AssigneeField.jsx';
 
-/** `canManage` unlocks every field; `canContribute` only the ones an assignee may change. */
+/**
+ * `canManage` unlocks every field; `canContribute` only the ones an assignee may change.
+ * The status field holds the id of a board column.
+ */
 export default function TaskFields({
   form,
+  columns,
   members,
   teamId,
   canManage = true,
@@ -22,7 +26,11 @@ export default function TaskFields({
       />
       <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
         <Field as="select" label="Status" disabled={!canContribute} {...form.field('status')}>
-          <OptionList from={TASK_STATUSES} />
+          {columns.map(({ id, name }) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
         </Field>
         <Field as="select" label="Priority" disabled={!canManage} {...form.field('priority')}>
           <OptionList from={PRIORITIES} />

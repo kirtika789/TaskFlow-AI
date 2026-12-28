@@ -195,6 +195,12 @@ Anyone who can see the project can read files. The assignee, the task's creator 
 
 Registration and `PATCH /api/auth/me` accept an optional `timeZone`, such as `Asia/Kolkata`.
 
+## Board columns
+
+`PUT /api/projects/:projectId/columns` (can manage) takes `{ columns: [{ id?, status, name }] }`, the complete list in order, and returns `{ project }`. Leave out `id` for a new column. Up to 12 columns with different names, at least one for every status. An empty list brings back the standard columns. 409 if a listed column no longer exists.
+
+`GET /api/projects/:projectId` returns `columns`, empty while the standard ones are used. Creating, updating and moving a task accept `columnId`, which must belong to the task's status. Without it, a new status puts the task in the first column of that status.
+
 ## Weekly reports
 
 | Endpoint                                            | Access     | Result                                                                                                                                            |
@@ -234,7 +240,7 @@ Connect with `auth: { token }` from `GET /api/auth/socket-token`. A refused conn
 | `team:changed`       | `teamId`. Fetch the data through the API                                 |
 | `access:changed`     | `projectIds` to join again, because the person's access changed          |
 
-Change types: `project.updated`, `project.deleted`, `members.changed`, `task.created`, `task.updated`, `task.moved`, `task.deleted`, `tasks.added`, `subtask.changed`, `comment.created`, `comment.deleted`, `dependencies.changed`, `attachment.added`, `attachment.deleted`, `report.created`, `report.deleted`
+Change types: `project.updated`, `project.deleted`, `members.changed`, `task.created`, `task.updated`, `task.moved`, `task.deleted`, `tasks.added`, `subtask.changed`, `comment.created`, `comment.deleted`, `dependencies.changed`, `attachment.added`, `attachment.deleted`, `report.created`, `report.deleted`, `columns.changed`
 
 Send the socket's id as `X-Socket-Id` with API requests to avoid being told about your own changes.
 

@@ -16,6 +16,35 @@ export const TASK_STATUSES = {
   DONE: { label: 'Done', dot: 'bg-success' },
 };
 
+/** The project's own columns, or the standard ones, which use the status as their id. */
+export const boardColumns = ({ columns }) =>
+  columns.length > 0
+    ? columns
+    : Object.entries(TASK_STATUSES).map(([status, { label }]) => ({
+        id: status,
+        name: label,
+        status,
+      }));
+
+/** The id of the column a task is shown in. */
+export const columnOf = (columns, { status, columnId }) =>
+  (
+    columns.find((column) => column.id === columnId) ??
+    columns.find((column) => column.status === status)
+  ).id;
+
+/** What the API needs to put a task in this column. */
+export function columnInput(columns, id) {
+  const { status } = columns.find((column) => column.id === id);
+  return { status, columnId: id === status ? undefined : id };
+}
+
+/** Colour of the status, with the name of the project's own column if it has one. */
+export const statusOf = ({ status, column }) => ({
+  ...TASK_STATUSES[status],
+  ...(column && { label: column.name }),
+});
+
 export const PRIORITIES = {
   LOW: { label: 'Low', tone: 'text-muted' },
   MEDIUM: { label: 'Medium', tone: 'text-info' },

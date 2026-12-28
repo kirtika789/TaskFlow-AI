@@ -65,7 +65,13 @@ export async function listProjects(userId, { teamId, status }) {
 export async function getProject(projectId, userId) {
   const project = await prisma.project.findUnique({
     where: { id: projectId },
-    include: withMemberships(userId),
+    include: {
+      ...withMemberships(userId),
+      columns: {
+        select: { id: true, name: true, status: true },
+        orderBy: { position: 'asc' },
+      },
+    },
   });
   if (!project) throw notFound('Project not found');
   return toProject(project, await countTasks([projectId]));

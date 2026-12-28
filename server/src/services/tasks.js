@@ -5,21 +5,24 @@ import { visibleProjects } from './access.js';
 import { recordActivity } from './activity.js';
 import { attachmentFields } from './attachments.js';
 import { assertReady } from './dependencies.js';
+import { resolveColumn } from './columns.js';
 import { changeProject, publish } from './events.js';
 import { lockProject } from './projects.js';
 
 const POSITION_GAP = 1024;
 const SMALLEST_GAP = 0.001;
 /** What an assignee may change without being able to manage the project. */
-const ASSIGNEE_FIELDS = new Set(['status', 'description', 'estimatedHours']);
+const ASSIGNEE_FIELDS = new Set(['status', 'columnId', 'description', 'estimatedHours']);
 
 const person = { select: { id: true, name: true, avatar: true } };
 const linkedTask = { select: { id: true, title: true, status: true } };
+const columnName = { select: { id: true, name: true } };
 const linkOrder = [{ createdAt: 'asc' }, { dependsOnId: 'asc' }];
 const boardOrder = [{ position: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }];
 const summaryInclude = {
   assignee: person,
   completer: person,
+  column: columnName,
   project: { select: { id: true, name: true } },
   subtasks: { select: { isCompleted: true } },
   _count: { select: { comments: true, attachments: true } },
@@ -211,6 +214,7 @@ export async function insertTask(tx, { userId, projectId }, input) {
       dueDate: toDate(input.dueDate),
       projectId,
       createdBy: userId,
+      columnId: await resolveColumn(tx, projectId, input),
       ...completionFor(input.status, userId),
       position: await findPosition(tx, { projectId, status: input.status }),
     },
@@ -249,26 +253,35 @@ export function createTask(access, input) {
 /** Re-reads the task after taking the lock, because it may have changed since the access check. */
 async function lockTask(tx, { projectId, taskId }) {
   await lockProject(tx, projectId);
-  const task = await tx.task.findUnique({ where: { id: taskId } });
+  const task = await tx.task.findUnique({ where: { id: taskId }, include: { column: columnName } });
   if (!task) throw notFound('Task not found');
   return task;
 }
 
-async function logStatusChange(tx, notify, { userId, projectId, taskId }, task, from, to) {
-  if (from === to) return;
+/** `before` and `after` are the task with its column. */
+async function logStatusChange(tx, notify, { userId, projectId, taskId }, before, after) {
+  const { status: from, column: fromColumn } = before;
+  const { status: to, column: toColumn } = after;
+  if (from === to && fromColumn?.id === toColumn?.id) return;
   await recordActivity(tx, {
     userId,
     projectId,
     taskId,
     action: 'task.moved',
-    metadata: { title: task.title, from, to },
+    metadata: {
+      title: after.title,
+      from,
+      to,
+      fromName: fromColumn?.name,
+      toName: toColumn?.name,
+    },
   });
-  if (to === 'DONE') {
+  if (to === 'DONE' && from !== 'DONE') {
     await notify({
       type: 'TASK_COMPLETED',
-      userIds: [task.createdBy, task.assigneeId],
+      userIds: [after.createdBy, after.assigneeId],
       taskId,
-      message: `completed “${task.title}”`,
+      message: `completed “${after.title}”`,
     });
   }
 }
@@ -285,17 +298,26 @@ export function updateTask(access, input) {
       await ensureAssignable(tx, access, input.assigneeId);
     }
     const data = { ...input, startDate: toDate(input.startDate), dueDate: toDate(input.dueDate) };
-    const { status } = input;
-    if (status && status !== current.status) {
+    const status = input.status ?? current.status;
+    if (status !== current.status || input.columnId) {
+      data.columnId = await resolveColumn(tx, projectId, { status, columnId: input.columnId });
+    } else {
+      delete data.columnId;
+    }
+    if (status !== current.status) {
       await assertReady(tx, current, status);
       data.position = await findPosition(tx, { projectId, status, taskId });
       Object.assign(data, completionFor(status, userId, current));
     }
-    const updated = await tx.task.update({ where: { id: taskId }, data });
+    const updated = await tx.task.update({
+      where: { id: taskId },
+      data,
+      include: { column: columnName },
+    });
 
     if (updated.assigneeId !== current.assigneeId) await notifyAssigned(notify, updated);
-    if (status) await logStatusChange(tx, notify, access, updated, current.status, status);
-    const fields = Object.keys(input).filter((field) => field !== 'status');
+    await logStatusChange(tx, notify, access, current, updated);
+    const fields = Object.keys(input).filter((field) => !['status', 'columnId'].includes(field));
     if (fields.length > 0) {
       await recordActivity(tx, {
         userId,
@@ -309,17 +331,27 @@ export function updateTask(access, input) {
   });
 }
 
-export const moveTask = (access, { status, beforeId }) =>
+export const moveTask = (access, { status, columnId, beforeId }) =>
   changeProject(access, about('task.moved'), async (tx, notify) => {
     const { userId, projectId, taskId } = access;
     const current = await lockTask(tx, access);
     await assertReady(tx, current, status);
     const position = await findPosition(tx, { projectId, status, taskId, beforeId });
-    await tx.task.update({
+    // Without a column, a task that keeps its status also keeps its column.
+    const staysPut = !columnId && status === current.status;
+    const updated = await tx.task.update({
       where: { id: taskId },
-      data: { status, position, ...completionFor(status, userId, current) },
+      data: {
+        status,
+        position,
+        columnId: staysPut
+          ? current.columnId
+          : await resolveColumn(tx, projectId, { status, columnId }),
+        ...completionFor(status, userId, current),
+      },
+      include: { column: columnName },
     });
-    await logStatusChange(tx, notify, access, current, current.status, status);
+    await logStatusChange(tx, notify, access, current, updated);
     return findSummary(tx, taskId);
   });
 

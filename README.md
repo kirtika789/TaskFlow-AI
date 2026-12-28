@@ -9,6 +9,7 @@ An AI-powered project management platform for individuals and teams: plan projec
 - **AI task breakdown:** describe an idea and Gemini suggests phases, tasks, priorities, estimates and dependencies. Nothing reaches the board until a person approves it.
 - **Kanban board:** drag cards with a mouse, touch or the keyboard. Every move is saved in PostgreSQL.
 - **Files:** attach images, PDFs and documents to tasks, up to 2 MB each.
+- **Custom columns:** rename board columns or split a status into several steps.
 - **Dependencies and timeline:** tasks wait for the work they depend on, shown as a Gantt chart.
 - **CSV export:** download filtered tasks and every analytics table for Excel or Google Sheets.
 - **Live collaboration:** changes, comments and notifications appear without a refresh, and only for people with access.
@@ -126,4 +127,4 @@ It runs on free hosting: after 15 idle minutes the first request takes about a m
 
 ## Future improvements
 
-Custom workflows and PDF reports.
+PDF reports, two-way calendar sync and automatic weekly reports.

@@ -7,13 +7,13 @@ Read this first in every session, then check `git status` and open only the file
 - **Project:** TaskFlow AI, an AI-powered project management platform
 - **Goal:** a functional, secure SaaS app for technical interviews and a portfolio
 - **Stack:** React, Vite, Tailwind CSS; Express, Prisma 7.10.1, PostgreSQL 18; Redis, Socket.IO, Gemini, dnd-kit, Recharts
-- **Stage:** all 7 phases complete; the MVP is online. Version 2 has started
+- **Stage:** the MVP and version 2 are complete and online
 
 ## B. Completed work
 
 - **Repository:** npm workspaces, ESLint, Prettier, Git
 - **Backend:** environment validation, Prisma and Redis clients, central errors, rate limiting, health route, graceful shutdown
-- **Database:** 16 models. Migrations `20261225000000_init` and `20261226000000_ai_history_tracking` (adds `model`, `errorCode` and `addedKeys` to `AIHistory`) and `20261227000000_task_completed_by` (adds `Task.completedBy`) and `20261228000000_task_dependencies` (adds `TaskDependency`) and `20261228100000_attachments_time_zone` (adds `Attachment`, `AttachmentContent` and `User.timeZone`) and `20261228200000_calendar_feed_weekly_reports` (adds `WeeklyReport` and `User.calendarTokenHash`), applied to both local databases; Render applies them online when it starts
+- **Database:** 17 models. Migrations `20261225000000_init` and `20261226000000_ai_history_tracking` (adds `model`, `errorCode` and `addedKeys` to `AIHistory`) and `20261227000000_task_completed_by` (adds `Task.completedBy`) and `20261228000000_task_dependencies` (adds `TaskDependency`) and `20261228100000_attachments_time_zone` (adds `Attachment`, `AttachmentContent` and `User.timeZone`) and `20261228200000_calendar_feed_weekly_reports` (adds `WeeklyReport` and `User.calendarTokenHash`) and `20261228300000_board_columns` (adds `BoardColumn` and `Task.columnId`), applied to both local databases; Render applies them online when it starts
 - **Authentication:** register, login, logout, profile, password change; JWT in an httpOnly cookie; guess limiting; origin check
 - **Teams:** create, edit, delete, transfer, leave; member roles; hashed one-time invitation links
 - **Projects:** create, edit, delete, people, dates, status, priority, progress calculated from tasks
@@ -28,6 +28,7 @@ Read this first in every session, then check `git status` and open only the file
 - **Analytics:** totals, weekly trend, status, priority, people and project progress; filter by team or project
 - **Password fields:** `PasswordField` has a show and hide button; use it for every password
 - **Themes:** Light and Dark Emerald, saved per browser (`client/src/lib/theme.js`)
+- **Board columns:** edited in project settings (`server/src/services/columns.js`, `client/src/components/projects/ColumnsCard.jsx`). Each belongs to one of the five statuses
 - **Weekly report:** Reports tab of a project (`server/src/services/reports.js`, `client/src/components/projects/ProjectReports.jsx`)
 - **Calendar link:** created in Settings (`server/src/services/calendarFeed.js`, `server/src/lib/ics.js`)
 - **Search page:** `/search`, filters kept in the address (`client/src/pages/Search.jsx`, `searchTasks` in `server/src/services/tasks.js`)
@@ -41,7 +42,7 @@ Read this first in every session, then check `git status` and open only the file
 - **Deployment files:** `render.yaml`, `vercel.json`, `/api/health/live`, `TRUST_PROXY_HOPS`
 - **API:** all endpoints are listed in `docs/API_DOCUMENTATION.md`
 - **Frontend:** responsive layout, sign-in and sign-up, dashboard, projects, board and list views, task details, My Tasks, teams, invitations, settings
-- **Tests:** 211 automated, in `server/tests/`. They replace `fetch`, so they never use the Gemini quota
+- **Tests:** 224 automated, in `server/tests/`. They replace `fetch`, so they never use the Gemini quota
 
 - **Dependencies added:** bcrypt, jsonwebtoken (phase 2); @dnd-kit/core, @dnd-kit/sortable, @dnd-kit/utilities (phase 3); socket.io, @socket.io/redis-adapter, socket.io-client (phase 5); recharts (phase 6)
 
@@ -50,7 +51,7 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 ## C. Current status
 
 - **Working:** everything in section B
-- **Not implemented:** version 2 features, listed in `README.md`
+- **Not implemented:** ideas for later, listed in `README.md`
 - **AI limits:** `gemini-3.8-flash` was overloaded in every test on 26 December 2026, so the backup `gemini-3.6-flash` answered. A plan took about 40 seconds. Google does not publish the free request limits
 - **Limitations:** rejected AI suggestions are not remembered after a reload; suggested phases are saved as text in the task description, and so are dependencies on suggestions approved at another time. No password reset or email verification (the user does not want them). Signing out clears the cookie but does not revoke a copied token; changing the password does
 - **Known bugs:** none. Times saved before the UTC fix were corrected in the local `taskflow` database on 27 December 2026
@@ -59,9 +60,10 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 
 ## D. Next tasks
 
-Version 2. The live overview pages, CSV export, dependencies, the Gantt timeline, files, time zones, workload, advanced search, the calendar link and weekly reports are done. The user approved additive database changes and pushing each feature once its tests pass.
+Version 2. The live overview pages, CSV export, dependencies, the Gantt timeline, files, time zones, workload, advanced search, the calendar link, weekly reports and custom board columns are done. Version 2 is complete. The user approved additive database changes and pushing each feature once its tests pass.
 
-1. Custom board columns
+1. Update the interview guide PDF, only when the user asks. It is never committed
+2. Mock interview, when the user asks
 
 Not wanted by the user, do not propose again: password reset, email verification and invitations by email.
 

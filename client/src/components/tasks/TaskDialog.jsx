@@ -4,7 +4,7 @@ import { useAsync } from '../../hooks/useAsync.js';
 import { useLiveEvent } from '../../hooks/useLive.js';
 import { useStoredForm } from '../../hooks/useStoredForm.js';
 import { formatTime } from '../../lib/format.js';
-import { toPayload } from '../../lib/work.js';
+import { columnInput, columnOf, toPayload } from '../../lib/work.js';
 import Alert from '../ui/Alert.jsx';
 import Button from '../ui/Button.jsx';
 import ConfirmDialog from '../ui/ConfirmDialog.jsx';
@@ -16,10 +16,10 @@ import Dependencies from './Dependencies.jsx';
 import Subtasks from './Subtasks.jsx';
 import TaskFields from './TaskFields.jsx';
 
-const toFormValues = (task) => ({
+const toFormValues = (task, columns) => ({
   title: task.title,
   description: task.description ?? '',
-  status: task.status,
+  status: columnOf(columns, task),
   priority: task.priority,
   assigneeId: task.assigneeId ?? '',
   startDate: task.startDate ?? '',
@@ -27,12 +27,15 @@ const toFormValues = (task) => ({
   estimatedHours: task.estimatedHours?.toString() ?? '',
 });
 
-function TaskForm({ task, teamId, members, onChange, onDelete }) {
+function TaskForm({ task, columns, teamId, members, onChange, onDelete }) {
   const { canManage, canContribute } = task.permissions;
   const [saved, setSaved] = useState(false);
-  const form = useStoredForm(toFormValues(task), async (changes) => {
+  const form = useStoredForm(toFormValues(task, columns), async (changes) => {
     setSaved(false);
-    await updateTask(task.id, toPayload(changes));
+    await updateTask(task.id, {
+      ...toPayload(changes),
+      ...(changes.status && columnInput(columns, changes.status)),
+    });
     onChange();
     setSaved(true);
   });
@@ -41,6 +44,7 @@ function TaskForm({ task, teamId, members, onChange, onDelete }) {
     <form onSubmit={form.handleSubmit} noValidate className="space-y-4">
       <TaskFields
         form={form}
+        columns={columns}
         members={members}
         teamId={teamId}
         canManage={canManage}
@@ -68,7 +72,16 @@ function TaskForm({ task, teamId, members, onChange, onDelete }) {
   );
 }
 
-export default function TaskDialog({ taskId, teamId, members, tasks, onChange, onOpen, onClose }) {
+export default function TaskDialog({
+  taskId,
+  teamId,
+  columns,
+  members,
+  tasks,
+  onChange,
+  onOpen,
+  onClose,
+}) {
   const load = useCallback(() => fetchTask(taskId), [taskId]);
   const { loading, data: task, error, reload, refresh } = useAsync(load);
   const [deleting, setDeleting] = useState(false);
@@ -94,6 +107,7 @@ export default function TaskDialog({ taskId, teamId, members, tasks, onChange, o
           <>
             <TaskForm
               task={task}
+              columns={columns}
               members={members}
               teamId={teamId}
               onChange={changed}

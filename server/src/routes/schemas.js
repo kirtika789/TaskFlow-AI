@@ -23,6 +23,7 @@ const taskFields = z.object({
   title: requiredText('Title', 200),
   description: optionalText('Description', 10_000),
   status: taskStatus,
+  columnId: z.uuid('Choose a column').nullish(),
   priority,
   assigneeId: z.uuid('Choose a project member').nullish(),
   startDate: dateSchema,
@@ -59,7 +60,35 @@ export const createTaskSchema = taskFields.extend({
   priority: priority.default('MEDIUM'),
 });
 export const updateTaskSchema = taskFields.partial().refine(notEmpty, 'Nothing to update');
-export const moveTaskSchema = z.object({ status: taskStatus, beforeId: z.uuid().nullish() });
+export const moveTaskSchema = z.object({
+  status: taskStatus,
+  columnId: z.uuid('Choose a column').nullish(),
+  beforeId: z.uuid().nullish(),
+});
+
+export const columnsSchema = z.object({
+  columns: z
+    .array(
+      z.object({
+        id: z.uuid().optional(),
+        status: taskStatus,
+        name: requiredText('Column name', 40),
+      }),
+    )
+    .max(12, 'A board can have up to 12 columns')
+    .refine(
+      (columns) => columns.length === 0 || new Set(columns.map(({ status }) => status)).size === 5,
+      'Every status needs at least one column',
+    )
+    .refine(
+      (columns) => new Set(columns.map(({ name }) => name.toLowerCase())).size === columns.length,
+      'Two columns have the same name',
+    )
+    .refine((columns) => {
+      const ids = columns.flatMap(({ id }) => id ?? []);
+      return new Set(ids).size === ids.length;
+    }, 'A column is listed twice'),
+});
 
 const taskFilters = z.object({
   q: z.string().trim().max(200).optional(),

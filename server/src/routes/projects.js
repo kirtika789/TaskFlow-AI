@@ -5,6 +5,7 @@ import { getSocketId, requireAuth } from '../middleware/auth.js';
 import { aiLimiter } from '../middleware/rateLimit.js';
 import { getProjectAccess } from '../services/access.js';
 import { listActivity } from '../services/activity.js';
+import { saveColumns } from '../services/columns.js';
 import * as projects from '../services/projects.js';
 import { deleteReport, generateReport, listReports } from '../services/reports.js';
 import { createTask, listProjectTasks } from '../services/tasks.js';
@@ -78,6 +79,12 @@ project.patch('/members/:userId', requireManage, async (req, res) => {
 project.delete('/members/:userId', requireManage, async (req, res) => {
   await projects.removeProjectMember(req.access, memberId(req));
   res.status(204).end();
+});
+
+project.put('/columns', requireManage, async (req, res) => {
+  const { projectId, userId } = req.access;
+  await saveColumns(req.access, parseBody(schemas.columnsSchema, req).columns);
+  res.json({ data: { project: await projects.getProject(projectId, userId) } });
 });
 
 project.get('/activity', async (req, res) => {

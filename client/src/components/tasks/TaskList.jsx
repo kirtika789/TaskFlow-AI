@@ -1,4 +1,4 @@
-import { TASK_STATUSES } from '../../lib/work.js';
+import { statusOf } from '../../lib/work.js';
 import Avatar from '../ui/Avatar.jsx';
 import { DueDate, PriorityBadge, StatusBadge, WaitingBadge } from '../ui/Badges.jsx';
 import Card from '../ui/Card.jsx';
@@ -26,7 +26,7 @@ export default function TaskList({
           <WaitingBadge task={task} />
           <DueDate item={task} />
           <PriorityBadge priority={task.priority} />
-          <StatusBadge status={TASK_STATUSES[task.status]} />
+          <StatusBadge status={statusOf(task)} />
           {showAssignee &&
             (task.assignee ? (
               <span title={task.assignee.name}>

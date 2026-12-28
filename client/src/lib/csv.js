@@ -1,4 +1,4 @@
-import { PRIORITIES, sortTasks, TASK_STATUSES } from './work.js';
+import { columnOf, PRIORITIES, sortTasks, statusOf } from './work.js';
 
 /** Spreadsheets run text that starts like this as a formula, so it is marked as plain text. */
 const FORMULA_START = /^\s*[=+\-@\t\r]/;
@@ -33,7 +33,7 @@ export function downloadCsv(name, columns, rows) {
 const TASK_COLUMNS = {
   Task: (task) => task.title,
   Project: (task) => task.project.name,
-  Status: (task) => TASK_STATUSES[task.status].label,
+  Status: (task) => statusOf(task).label,
   Priority: (task) => PRIORITIES[task.priority].label,
   Assignee: (task) => task.assignee?.name,
   'Start date': (task) => task.startDate,
@@ -55,10 +55,10 @@ export const downloadTasks = (name, tasks) =>
   );
 
 /** Column by column, each in the order shown on the board. */
-export const inBoardOrder = (tasks) =>
-  Object.keys(TASK_STATUSES).flatMap((status) =>
+export const inBoardOrder = (tasks, columns) =>
+  columns.flatMap(({ id }) =>
     sortTasks(
-      tasks.filter((task) => task.status === status),
+      tasks.filter((task) => columnOf(columns, task) === id),
       'position',
     ),
   );

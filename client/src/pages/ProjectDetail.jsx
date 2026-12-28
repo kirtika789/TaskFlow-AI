@@ -1,9 +1,10 @@
 import { ArrowLeft, Plus } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { getErrorMessage } from '../api/client.js';
 import { fetchProject, fetchProjectMembers } from '../api/projects.js';
 import { fetchProjectTasks, moveTask } from '../api/tasks.js';
+import ColumnsCard from '../components/projects/ColumnsCard.jsx';
 import ProjectActivity from '../components/projects/ProjectActivity.jsx';
 import ProjectPeople from '../components/projects/ProjectPeople.jsx';
 import ProjectReports from '../components/projects/ProjectReports.jsx';
@@ -24,7 +25,15 @@ import { useAsync } from '../hooks/useAsync.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { useProjectRoom } from '../hooks/useLive.js';
 import { inBoardOrder } from '../lib/csv.js';
-import { matchesFilters, NO_FILTERS, PROJECT_STATUSES, sortTasks } from '../lib/work.js';
+import {
+  boardColumns,
+  columnInput,
+  columnOf,
+  matchesFilters,
+  NO_FILTERS,
+  PROJECT_STATUSES,
+  sortTasks,
+} from '../lib/work.js';
 
 const VIEWS = {
   board: 'Board',
@@ -57,7 +66,7 @@ function ProjectView({ projectId }) {
   const [params, setParams] = useSearchParams();
   const [filters, setFilters] = useState(NO_FILTERS);
   const [sort, setSort] = useState('dueDate');
-  const [newTaskStatus, setNewTaskStatus] = useState(null);
+  const [newTaskColumn, setNewTaskColumn] = useState(null);
   const [moveError, setMoveError] = useState(null);
 
   const setParam = (name, value) =>
@@ -67,6 +76,8 @@ function ProjectView({ projectId }) {
       else next.delete(name);
       return next;
     });
+
+  const columns = useMemo(() => boardColumns(data?.project ?? { columns: [] }), [data?.project]);
 
   if (loading) return <Loading />;
   if (error) return <LoadError message={error} onRetry={reload} />;
@@ -79,16 +90,19 @@ function ProjectView({ projectId }) {
   const visible = tasks.filter((task) => matchesFilters(task, filters));
   const openTask = (id) => setParam('task', id);
 
-  const handleMove = async (id, status, previousId, nextId) => {
+  const handleMove = async (id, columnId, previousId, nextId) => {
+    const target = columnInput(columns, columnId);
     const find = (taskId) => tasks.find((task) => task.id === taskId);
     const position = midpoint(find(previousId), find(nextId));
     setMoveError(null);
     setData((current) => ({
       ...current,
-      tasks: current.tasks.map((task) => (task.id === id ? { ...task, status, position } : task)),
+      tasks: current.tasks.map((task) =>
+        task.id === id ? { ...task, ...target, position } : task,
+      ),
     }));
     try {
-      await moveTask(id, { status, beforeId: nextId });
+      await moveTask(id, { ...target, beforeId: nextId });
     } catch (failure) {
       setMoveError(`The task was not moved. ${getErrorMessage(failure)}`);
     }
@@ -103,7 +117,7 @@ function ProjectView({ projectId }) {
         description={project.description}
         actions={
           canManage && (
-            <Button onClick={() => setNewTaskStatus('TODO')}>
+            <Button onClick={() => setNewTaskColumn(columnOf(columns, { status: 'TODO' }))}>
               <Plus className="size-4" aria-hidden="true" />
               New task
             </Button>
@@ -162,7 +176,9 @@ function ProjectView({ projectId }) {
           )}
           <ExportTasks
             name={`${project.name} tasks`}
-            getTasks={() => (view === 'list' ? sortTasks(visible, sort) : inBoardOrder(visible))}
+            getTasks={() =>
+              view === 'list' ? sortTasks(visible, sort) : inBoardOrder(visible, columns)
+            }
             disabled={visible.length === 0}
           />
         </TaskFilters>
@@ -171,11 +187,12 @@ function ProjectView({ projectId }) {
 
       {view === 'board' && (
         <Board
+          columns={columns}
           tasks={visible}
           canCreate={canManage}
           canMove={(task) => canManage || task.assigneeId === user.id}
           onOpen={openTask}
-          onCreate={setNewTaskStatus}
+          onCreate={setNewTaskColumn}
           onMove={handleMove}
         />
       )}
@@ -202,16 +219,22 @@ function ProjectView({ projectId }) {
       {view === 'people' && <ProjectPeople project={project} members={members} onChange={reload} />}
       {view === 'activity' && <ProjectActivity projectId={projectId} />}
       {view === 'reports' && <ProjectReports project={project} />}
-      {view === 'settings' && <ProjectSettings project={project} onChange={reload} />}
+      {view === 'settings' && (
+        <>
+          <ProjectSettings project={project} onChange={reload} />
+          <ColumnsCard project={project} onChange={reload} />
+        </>
+      )}
 
-      {newTaskStatus && (
+      {newTaskColumn && (
         <NewTaskDialog
           projectId={projectId}
           teamId={project.team.id}
           members={members}
-          status={newTaskStatus}
+          columns={columns}
+          columnId={newTaskColumn}
           onCreated={reload}
-          onClose={() => setNewTaskStatus(null)}
+          onClose={() => setNewTaskColumn(null)}
         />
       )}
       {params.get('task') && (
@@ -219,6 +242,7 @@ function ProjectView({ projectId }) {
           key={params.get('task')}
           taskId={params.get('task')}
           teamId={project.team.id}
+          columns={columns}
           members={members}
           tasks={tasks}
           onChange={reload}

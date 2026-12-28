@@ -71,6 +71,10 @@ Files are stored in PostgreSQL, so no other service is needed. `AttachmentConten
 
 Calendar apps cannot sign in, so the address contains a random secret. Only its hash is stored (`User.calendarTokenHash`), as for invitations. Each request checks what the person can open at that moment. Google often updates only once or twice a day, and the first request after Render has slept may fail; calendar apps try again later.
 
+## Board columns
+
+Every `BoardColumn` belongs to one of the five statuses, so analytics, dependencies, reminders and AI need to know only the status. A project without rows uses the standard columns. `resolveColumn` picks the column under the project lock whenever a status changes. Removing a column sets `Task.columnId` to null, and `saveColumns` then moves those tasks to the first column of the same status.
+
 ## Weekly reports
 
 `server/src/services/reports.js` counts the numbers itself and gives Gemini only those counts, the project's name and task titles with priorities and deadlines. People's names are not sent. Reports are saved in `WeeklyReport` only if the answer is valid.
