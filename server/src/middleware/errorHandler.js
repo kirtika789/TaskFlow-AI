@@ -34,7 +34,9 @@ export function errorHandler(error, req, res, next) {
     return;
   }
   const known = toAppError(error);
-  if (!known) logger.error(`Unhandled error on ${req.method} ${req.path}`, error);
+  // Calendar links contain a secret, which must not reach the log.
+  const path = req.path.replace(/(\/feed\/).+/, '$1…');
+  if (!known) logger.error(`Unhandled error on ${req.method} ${path}`, error);
   const safe = known ?? new AppError(500, 'INTERNAL_ERROR', 'Something went wrong on our side');
   res.status(safe.status).json({
     error: {

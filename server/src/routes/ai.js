@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { optionalText, parseBody, parseId, requiredText } from '../lib/validate.js';
 import { requireAuth } from '../middleware/auth.js';
-import { createLimiter } from '../middleware/rateLimit.js';
+import { aiLimiter } from '../middleware/rateLimit.js';
 import * as ai from '../services/ai.js';
 import { isAIConfigured } from '../services/gemini.js';
 
@@ -41,14 +41,6 @@ const pageSchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(50).default(10),
 });
 
-/** Protects the shared free quota from one person using all of it. */
-const generationLimiter = createLimiter({
-  name: 'ai',
-  windowMs: 60 * 60_000,
-  limit: 20,
-  keyGenerator: (req) => req.user.id,
-});
-
 export const aiRouter = Router();
 aiRouter.use(requireAuth);
 
@@ -56,7 +48,7 @@ aiRouter.get('/status', (_req, res) => {
   res.json({ data: { configured: isAIConfigured() } });
 });
 
-aiRouter.post('/task-breakdown', generationLimiter, async (req, res) => {
+aiRouter.post('/task-breakdown', aiLimiter, async (req, res) => {
   const input = parseBody(promptSchema, req);
   res.status(201).json({ data: { generation: await ai.generateBreakdown(req.user.id, input) } });
 });

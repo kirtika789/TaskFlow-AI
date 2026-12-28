@@ -35,6 +35,8 @@ const DESCRIPTIONS = {
   'attachment.added': ({ title, name }) => `added the file “${name}” to “${title}”`,
   'attachment.deleted': ({ title, name }) => `deleted the file “${name}” from “${title}”`,
   'comment.created': ({ title }) => `commented on “${title}”`,
+  'report.created': () => 'created a weekly report',
+  'report.deleted': () => 'deleted a weekly report',
   'ai.tasks_added': ({ count }) => `added ${plural(count, 'task')} from an AI plan`,
 };
 

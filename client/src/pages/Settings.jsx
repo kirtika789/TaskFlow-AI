@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { changePassword, updateProfile } from '../api/auth.js';
 import AppearanceCard from '../components/layout/AppearanceCard.jsx';
+import CalendarLinkCard from '../components/layout/CalendarLinkCard.jsx';
 import SystemStatus from '../components/layout/SystemStatus.jsx';
 import Alert from '../components/ui/Alert.jsx';
 import Avatar, { AVATAR_COLORS } from '../components/ui/Avatar.jsx';
@@ -112,9 +113,15 @@ function PasswordForm() {
 export default function Settings() {
   return (
     <>
-      <PageHeader title="Settings" description="Your profile, sign-in details and theme." />
+      <PageHeader
+        title="Settings"
+        description="Your profile, sign-in details, theme and calendar link."
+      />
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <ProfileForm />
+        <div className="space-y-6">
+          <ProfileForm />
+          <CalendarLinkCard />
+        </div>
         <div className="space-y-6">
           <PasswordForm />
           <AppearanceCard />

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requiredText } from '../lib/validate.js';
 import { requireAuth } from '../middleware/auth.js';
+import { createFeed, readFeed, removeFeed } from '../services/calendarFeed.js';
 import { getCalendar, listSearchOptions, search } from '../services/discovery.js';
 import { searchTasks } from '../services/tasks.js';
 import { searchTasksQuerySchema } from './schemas.js';
@@ -21,6 +22,24 @@ const searchSchema = z.object({ q: requiredText('Search', 200) });
 export const calendarRouter = Router();
 calendarRouter.get('/', requireAuth, async (req, res) => {
   res.json({ data: await getCalendar(req.user.id, calendarSchema.parse(req.query)) });
+});
+
+/** Opened by calendar apps, which cannot sign in: the secret in the address is the permission. */
+calendarRouter.get('/feed/:token.ics', async (req, res) => {
+  res.type('text/calendar').send(await readFeed(req.params.token));
+});
+
+calendarRouter.get('/feed', requireAuth, (req, res) => {
+  res.json({ data: { active: req.user.calendarTokenHash !== null } });
+});
+
+calendarRouter.post('/feed', requireAuth, async (req, res) => {
+  res.status(201).json({ data: { token: await createFeed(req.user.id) } });
+});
+
+calendarRouter.delete('/feed', requireAuth, async (req, res) => {
+  await removeFeed(req.user.id);
+  res.status(204).end();
 });
 
 export const searchRouter = Router();

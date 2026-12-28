@@ -17,6 +17,8 @@ An AI-powered project management platform for individuals and teams: plan projec
 - **Analytics:** progress, workload and weekly trends, calculated from the database.
 - **Two themes:** Light or Dark Emerald, chosen in Settings or the account menu and remembered in the browser.
 - **Calendar and search:** deadlines by month, and search from any page with Ctrl+K. Filters by team, project, person and deadline, also in comments and file names.
+- **AI weekly report:** what was finished, what needs attention and what to do next. The numbers are counted from the database; only the text is written by AI.
+- **Calendar link:** deadlines in Google Calendar, Outlook or Apple Calendar.
 - **Workload:** the hours each team member has due, so work can be shared fairly.
 
 ## Technology
@@ -124,4 +126,4 @@ It runs on free hosting: after 15 idle minutes the first request takes about a m
 
 ## Future improvements
 
-External calendar sync, AI weekly reports, custom workflows and PDF reports.
+Custom workflows and PDF reports.

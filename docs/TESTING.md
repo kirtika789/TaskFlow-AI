@@ -16,6 +16,10 @@ $env:DATABASE_URL = "<your TEST_DATABASE_URL>"; npm run db:deploy; Remove-Item E
 
 Start Redis first: the cache tests need it, and the shared rate-limit test is skipped without it.
 
+## Results: weekly reports and calendar link (28 December 2026)
+
+211 of 211 automated tests passed, 11 of them new: counts, permissions, AI failures, what is sent to the AI, replacing and removing the link, and the iCalendar format. The browser checks passed in Edge on a production build on a local computer, with one report written by the real Gemini service. The link has not been added to a real Google Calendar account.
+
 ## Results: search and workload (28 December 2026)
 
 200 of 200 automated tests passed, 7 of them new: access to other people's projects, comments and file names, combined filters, paging, and hours per person. All 14 browser checks passed in Edge on a production build on a local computer, on a desktop and a phone size, in both themes.

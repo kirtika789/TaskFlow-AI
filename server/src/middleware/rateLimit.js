@@ -56,3 +56,11 @@ export function createLimiter({ name, windowMs, limit, ...options }) {
     });
   };
 }
+
+/** Protects the shared free AI quota from one person using all of it. Needs a signed-in user. */
+export const aiLimiter = createLimiter({
+  name: 'ai',
+  windowMs: 60 * 60_000,
+  limit: 20,
+  keyGenerator: (req) => req.user.id,
+});

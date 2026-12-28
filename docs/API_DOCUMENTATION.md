@@ -195,6 +195,16 @@ Anyone who can see the project can read files. The assignee, the task's creator 
 
 Registration and `PATCH /api/auth/me` accept an optional `timeZone`, such as `Asia/Kolkata`.
 
+## Weekly reports
+
+| Endpoint                                            | Access     | Result                                                                                                                                            |
+| --------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/projects/:projectId/reports`              | Can open   | `{ reports }`, the latest 20, newest first                                                                                                        |
+| `POST /api/projects/:projectId/reports`             | Can manage | 201 `{ report }`. Covers the last 7 days. 409 if the project has no tasks. Fails like the other AI requests, and shares their limit of 20 an hour |
+| `DELETE /api/projects/:projectId/reports/:reportId` | Can manage | 204                                                                                                                                               |
+
+A report has `stats`, counted by the server, and `content` with `summary`, `highlights`, `risks` and `suggestions`, written by the AI.
+
 ## Task dependencies
 
 Only for people who manage the project. Both tasks must be in the same project.
@@ -224,7 +234,7 @@ Connect with `auth: { token }` from `GET /api/auth/socket-token`. A refused conn
 | `team:changed`       | `teamId`. Fetch the data through the API                                 |
 | `access:changed`     | `projectIds` to join again, because the person's access changed          |
 
-Change types: `project.updated`, `project.deleted`, `members.changed`, `task.created`, `task.updated`, `task.moved`, `task.deleted`, `tasks.added`, `subtask.changed`, `comment.created`, `comment.deleted`, `dependencies.changed`, `attachment.added`, `attachment.deleted`
+Change types: `project.updated`, `project.deleted`, `members.changed`, `task.created`, `task.updated`, `task.moved`, `task.deleted`, `tasks.added`, `subtask.changed`, `comment.created`, `comment.deleted`, `dependencies.changed`, `attachment.added`, `attachment.deleted`, `report.created`, `report.deleted`
 
 Send the socket's id as `X-Socket-Id` with API requests to avoid being told about your own changes.
 
@@ -237,6 +247,10 @@ All cover only projects the person can open.
 | `GET /api/analytics/overview`            | `teamId` (optional)                                                                                                                                            | `{ analytics }`                                                             |
 | `GET /api/analytics/projects/:projectId` |                                                                                                                                                                | `{ analytics }`                                                             |
 | `GET /api/calendar`                      | `from`, `to` (up to 62 days apart), `mine`                                                                                                                     | `{ tasks, projects, truncated }`                                            |
+| `GET /api/calendar/feed`                 |                                                                                                                                                                | `{ active }`: whether the caller has a calendar link                        |
+| `POST /api/calendar/feed`                |                                                                                                                                                                | 201 `{ token }`, shown once. Replaces any earlier link                      |
+| `DELETE /api/calendar/feed`              |                                                                                                                                                                | 204                                                                         |
+| `GET /api/calendar/feed/:token.ics`      | No sign-in: the token is the permission                                                                                                                        | iCalendar file with own unfinished tasks and project deadlines              |
 | `GET /api/search`                        | `q`                                                                                                                                                            | `{ projects, tasks }`, at most 6 of each                                    |
 | `GET /api/search/tasks`                  | `q`, `teamId`, `projectId`, `assigneeId` (or `unassigned`), `status`, `priority`, `open`, `dueFrom`, `dueTo`, `noDueDate`, `sort`, `order`, `page`, `pageSize` | `{ tasks, page, pageSize, total }`. `q` also covers comments and file names |
 | `GET /api/search/options`                |                                                                                                                                                                | `{ teams, projects, people }` to filter by                                  |

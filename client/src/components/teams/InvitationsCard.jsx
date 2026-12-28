@@ -1,4 +1,4 @@
-import { Check, Copy, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { createInvitation, fetchInvitations, revokeInvitation } from '../../api/teams.js';
 import { useAsync } from '../../hooks/useAsync.js';
@@ -10,45 +10,18 @@ import Alert from '../ui/Alert.jsx';
 import Button from '../ui/Button.jsx';
 import Card from '../ui/Card.jsx';
 import ConfirmDialog from '../ui/ConfirmDialog.jsx';
+import CopyField from '../ui/CopyField.jsx';
 import Field from '../ui/Field.jsx';
 import { LoadError, Loading } from '../ui/States.jsx';
 
 function InviteLink({ link }) {
-  const [status, setStatus] = useState(null);
-  const copy = () =>
-    navigator.clipboard.writeText(link.url).then(
-      () => setStatus('copied'),
-      () => setStatus('failed'),
-    );
-
   return (
     <div className="space-y-3 rounded-lg border border-brand/30 bg-brand-soft/50 p-4">
       <p className="text-sm">
         Send this link to <strong className="font-medium">{link.email}</strong>. It is shown only
         once, works for that email address, and expires on {formatDate(link.expiresAt)}.
       </p>
-      <div className="flex gap-2">
-        <input
-          readOnly
-          aria-label="Invitation link"
-          value={link.url}
-          onFocus={(event) => event.target.select()}
-          className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 text-sm"
-        />
-        <Button onClick={copy}>
-          {status === 'copied' ? (
-            <Check className="size-4" aria-hidden="true" />
-          ) : (
-            <Copy className="size-4" aria-hidden="true" />
-          )}
-          <span aria-live="polite">{status === 'copied' ? 'Copied' : 'Copy'}</span>
-        </Button>
-      </div>
-      {status === 'failed' && (
-        <p role="alert" className="text-sm text-danger">
-          Your browser blocked copying. Select the link and copy it yourself.
-        </p>
-      )}
+      <CopyField label="Invitation link" value={link.url} />
     </div>
   );
 }

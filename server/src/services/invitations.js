@@ -1,13 +1,11 @@
-import { createHash, randomBytes } from 'node:crypto';
 import { conflict, forbidden, gone, notFound } from '../lib/errors.js';
 import { outranks } from '../lib/permissions.js';
 import { prisma } from '../lib/prisma.js';
+import { createToken, hashToken } from '../lib/tokens.js';
 import { announceTeam } from './events.js';
 
 const LIFETIME_MS = 7 * 24 * 60 * 60_000;
 const publicFields = { id: true, email: true, role: true, expiresAt: true, createdAt: true };
-
-const hashToken = (token) => createHash('sha256').update(token).digest('hex');
 
 /** The raw token is returned once and never stored. Inviting again replaces the old link. */
 export async function createInvitation(actor, { email, role }) {
@@ -17,7 +15,7 @@ export async function createInvitation(actor, { email, role }) {
   if (await prisma.teamMember.findFirst({ where: { teamId, user: { email } } })) {
     throw conflict('That person is already in this team');
   }
-  const token = randomBytes(32).toString('base64url');
+  const token = createToken();
   const [, invitation] = await prisma.$transaction([
     prisma.teamInvitation.deleteMany({ where: { teamId, email, acceptedAt: null } }),
     prisma.teamInvitation.create({

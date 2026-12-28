@@ -13,7 +13,7 @@ Read this first in every session, then check `git status` and open only the file
 
 - **Repository:** npm workspaces, ESLint, Prettier, Git
 - **Backend:** environment validation, Prisma and Redis clients, central errors, rate limiting, health route, graceful shutdown
-- **Database:** 15 models. Migrations `20261225000000_init` and `20261226000000_ai_history_tracking` (adds `model`, `errorCode` and `addedKeys` to `AIHistory`) and `20261227000000_task_completed_by` (adds `Task.completedBy`) and `20261228000000_task_dependencies` (adds `TaskDependency`) and `20261228100000_attachments_time_zone` (adds `Attachment`, `AttachmentContent` and `User.timeZone`), applied to both local databases; Render applies them online when it starts
+- **Database:** 16 models. Migrations `20261225000000_init` and `20261226000000_ai_history_tracking` (adds `model`, `errorCode` and `addedKeys` to `AIHistory`) and `20261227000000_task_completed_by` (adds `Task.completedBy`) and `20261228000000_task_dependencies` (adds `TaskDependency`) and `20261228100000_attachments_time_zone` (adds `Attachment`, `AttachmentContent` and `User.timeZone`) and `20261228200000_calendar_feed_weekly_reports` (adds `WeeklyReport` and `User.calendarTokenHash`), applied to both local databases; Render applies them online when it starts
 - **Authentication:** register, login, logout, profile, password change; JWT in an httpOnly cookie; guess limiting; origin check
 - **Teams:** create, edit, delete, transfer, leave; member roles; hashed one-time invitation links
 - **Projects:** create, edit, delete, people, dates, status, priority, progress calculated from tasks
@@ -28,6 +28,8 @@ Read this first in every session, then check `git status` and open only the file
 - **Analytics:** totals, weekly trend, status, priority, people and project progress; filter by team or project
 - **Password fields:** `PasswordField` has a show and hide button; use it for every password
 - **Themes:** Light and Dark Emerald, saved per browser (`client/src/lib/theme.js`)
+- **Weekly report:** Reports tab of a project (`server/src/services/reports.js`, `client/src/components/projects/ProjectReports.jsx`)
+- **Calendar link:** created in Settings (`server/src/services/calendarFeed.js`, `server/src/lib/ics.js`)
 - **Search page:** `/search`, filters kept in the address (`client/src/pages/Search.jsx`, `searchTasks` in `server/src/services/tasks.js`)
 - **Workload:** hours due per person on the team page (`server/src/services/workload.js`)
 - **Files:** up to 2 MB each on tasks, stored in PostgreSQL (`server/src/services/attachments.js`, `client/src/components/tasks/Attachments.jsx`)
@@ -39,7 +41,7 @@ Read this first in every session, then check `git status` and open only the file
 - **Deployment files:** `render.yaml`, `vercel.json`, `/api/health/live`, `TRUST_PROXY_HOPS`
 - **API:** all endpoints are listed in `docs/API_DOCUMENTATION.md`
 - **Frontend:** responsive layout, sign-in and sign-up, dashboard, projects, board and list views, task details, My Tasks, teams, invitations, settings
-- **Tests:** 200 automated, in `server/tests/`. They replace `fetch`, so they never use the Gemini quota
+- **Tests:** 211 automated, in `server/tests/`. They replace `fetch`, so they never use the Gemini quota
 
 - **Dependencies added:** bcrypt, jsonwebtoken (phase 2); @dnd-kit/core, @dnd-kit/sortable, @dnd-kit/utilities (phase 3); socket.io, @socket.io/redis-adapter, socket.io-client (phase 5); recharts (phase 6)
 
@@ -57,11 +59,9 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 
 ## D. Next tasks
 
-Version 2. The live overview pages, CSV export, dependencies, the Gantt timeline, files, time zones, workload and advanced search are done. The user approved additive database changes and pushing each feature once its tests pass.
+Version 2. The live overview pages, CSV export, dependencies, the Gantt timeline, files, time zones, workload, advanced search, the calendar link and weekly reports are done. The user approved additive database changes and pushing each feature once its tests pass.
 
-1. Calendar link for Google Calendar and others (private address that can be replaced)
-2. AI weekly report
-3. Custom board columns
+1. Custom board columns
 
 Not wanted by the user, do not propose again: password reset, email verification and invitations by email.
 

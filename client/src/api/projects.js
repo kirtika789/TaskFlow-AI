@@ -16,3 +16,12 @@ export const changeProjectRole = (id, userId, role) =>
 export const removeProjectMember = (id, userId) => api.delete(`/projects/${id}/members/${userId}`);
 export const fetchActivity = (id, cursor) =>
   api.get(`/projects/${id}/activity`, { params: { cursor } }).then((r) => r.data.data);
+
+export const fetchReports = (id) =>
+  api.get(`/projects/${id}/reports`).then((response) => response.data.data.reports);
+/** Allows for the backup model being tried after the first one times out. */
+export const generateReport = (id) =>
+  api
+    .post(`/projects/${id}/reports`, undefined, { timeout: 100_000 })
+    .then((response) => response.data.data.report);
+export const deleteReport = (id, reportId) => api.delete(`/projects/${id}/reports/${reportId}`);

@@ -2,9 +2,11 @@ import { Router } from 'express';
 import { forbidden } from '../lib/errors.js';
 import { parseBody, parseId } from '../lib/validate.js';
 import { getSocketId, requireAuth } from '../middleware/auth.js';
+import { aiLimiter } from '../middleware/rateLimit.js';
 import { getProjectAccess } from '../services/access.js';
 import { listActivity } from '../services/activity.js';
 import * as projects from '../services/projects.js';
+import { deleteReport, generateReport, listReports } from '../services/reports.js';
 import { createTask, listProjectTasks } from '../services/tasks.js';
 import * as schemas from './schemas.js';
 
@@ -91,4 +93,17 @@ project.get('/tasks', async (req, res) => {
 project.post('/tasks', requireManage, async (req, res) => {
   const input = parseBody(schemas.createTaskSchema, req);
   res.status(201).json({ data: { task: await createTask(req.access, input) } });
+});
+
+project.get('/reports', async (req, res) => {
+  res.json({ data: { reports: await listReports(req.access.projectId) } });
+});
+
+project.post('/reports', requireManage, aiLimiter, async (req, res) => {
+  res.status(201).json({ data: { report: await generateReport(req.access) } });
+});
+
+project.delete('/reports/:reportId', requireManage, async (req, res) => {
+  await deleteReport(req.access, parseId(req.params.reportId, 'Report not found'));
+  res.status(204).end();
 });

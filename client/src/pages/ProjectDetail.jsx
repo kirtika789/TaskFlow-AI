@@ -6,6 +6,7 @@ import { fetchProject, fetchProjectMembers } from '../api/projects.js';
 import { fetchProjectTasks, moveTask } from '../api/tasks.js';
 import ProjectActivity from '../components/projects/ProjectActivity.jsx';
 import ProjectPeople from '../components/projects/ProjectPeople.jsx';
+import ProjectReports from '../components/projects/ProjectReports.jsx';
 import ProjectSettings from '../components/projects/ProjectSettings.jsx';
 import Board from '../components/tasks/Board.jsx';
 import ExportTasks from '../components/tasks/ExportTasks.jsx';
@@ -31,6 +32,7 @@ const VIEWS = {
   timeline: 'Timeline',
   people: 'People',
   activity: 'Activity',
+  reports: 'Reports',
   settings: 'Settings',
 };
 
@@ -199,6 +201,7 @@ function ProjectView({ projectId }) {
       {view === 'timeline' && <Timeline tasks={visible} onOpen={openTask} />}
       {view === 'people' && <ProjectPeople project={project} members={members} onChange={reload} />}
       {view === 'activity' && <ProjectActivity projectId={projectId} />}
+      {view === 'reports' && <ProjectReports project={project} />}
       {view === 'settings' && <ProjectSettings project={project} onChange={reload} />}
 
       {newTaskStatus && (

@@ -67,6 +67,14 @@ Creating, editing and moving tasks takes a row lock on the project first. Simult
 
 Files are stored in PostgreSQL, so no other service is needed. `AttachmentContent` holds the bytes apart from `Attachment`, so task lists never load them. Size limits are checked under the project lock. The total limit keeps files from filling the free database; simultaneous uploads in different projects can pass it by a few megabytes. HTML and SVG are refused because they can run scripts.
 
+## Calendar link
+
+Calendar apps cannot sign in, so the address contains a random secret. Only its hash is stored (`User.calendarTokenHash`), as for invitations. Each request checks what the person can open at that moment. Google often updates only once or twice a day, and the first request after Render has slept may fail; calendar apps try again later.
+
+## Weekly reports
+
+`server/src/services/reports.js` counts the numbers itself and gives Gemini only those counts, the project's name and task titles with priorities and deadlines. People's names are not sent. Reports are saved in `WeeklyReport` only if the answer is valid.
+
 ## Task dependencies
 
 `TaskDependency` links two tasks of one project. Adding a link takes the project lock and searches the existing links, so even simultaneous requests cannot form a circle. `assertReady` runs under the same lock before a status changes. Deleting a task removes its links.
