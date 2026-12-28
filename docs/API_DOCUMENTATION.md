@@ -194,6 +194,7 @@ Connect with `auth: { token }` from `GET /api/auth/socket-token`. A refused conn
 | Sent by the server   | Content                                                                  |
 | -------------------- | ------------------------------------------------------------------------ |
 | `project:changed`    | `projectId`, `type`, `taskId`, `actorId`. Fetch the data through the API |
+| `work:changed`       | `projectId`. Sent on any page to everyone who can open the project       |
 | `notification:new`   | The notification                                                         |
 | `notifications:read` | `unreadCount`                                                            |
 | `team:changed`       | `teamId`. Fetch the data through the API                                 |

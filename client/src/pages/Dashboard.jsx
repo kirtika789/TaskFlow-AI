@@ -13,7 +13,7 @@ import StatTile from '../components/ui/StatTile.jsx';
 import { LoadError, Loading } from '../components/ui/States.jsx';
 import { useAsync } from '../hooks/useAsync.js';
 import { useAuth } from '../hooks/useAuth.js';
-import { useLiveEvent, useTeamChanges } from '../hooks/useLive.js';
+import { useTeamChanges, useWorkChanges } from '../hooks/useLive.js';
 import { plural } from '../lib/format.js';
 import { PROJECT_STATUSES } from '../lib/work.js';
 
@@ -72,7 +72,7 @@ function Section({ title, link, children }) {
 
 function NextTasks() {
   const { loading, data, error, reload, refresh } = useAsync(fetchNextTasks);
-  useLiveEvent('notification:new', refresh);
+  useWorkChanges(refresh);
   if (loading) return <Loading className="py-6" />;
   if (error) return <LoadError message={error} onRetry={reload} />;
   if (data.tasks.length === 0) {
@@ -96,7 +96,7 @@ function NextTasks() {
 
 function RecentProjects() {
   const { loading, data: projects, error, reload, refresh } = useAsync(fetchProjects);
-  useLiveEvent('notification:new', refresh);
+  useWorkChanges(refresh);
   if (loading) return <Loading className="py-6" />;
   if (error) return <LoadError message={error} onRetry={reload} />;
   if (projects.length === 0) {
@@ -127,7 +127,7 @@ const fetchSummary = () => fetchAnalytics();
 
 function Summary() {
   const { data, refresh } = useAsync(fetchSummary);
-  useLiveEvent('notification:new', refresh);
+  useWorkChanges(refresh);
   // The sections below explain an empty account or a failure, so this simply stays away.
   if (!data?.totals.projects) return null;
   const { totals } = data;

@@ -1,7 +1,21 @@
 import { invalidate } from '../lib/cache.js';
+import { logger } from '../lib/logger.js';
 import { prisma } from '../lib/prisma.js';
 import { emitToProject, emitToUsers } from '../realtime.js';
+import { listViewerIds } from './access.js';
 import { createNotifications, deliver } from './notifications.js';
+
+/**
+ * Tells everyone who can open the project, wherever they are in the app, that totals and lists
+ * may be out of date. The change is already saved, so a failure here must not look like one.
+ */
+async function announceWork(projectId, socketId) {
+  try {
+    emitToUsers(await listViewerIds(projectId), 'work:changed', { projectId }, socketId);
+  } catch (error) {
+    logger.error('Announcing a project change failed', error);
+  }
+}
 
 /**
  * Announces a committed change. Open pages receive only what changed, never its content: they
@@ -11,6 +25,7 @@ export async function publish({ userId, projectId, socketId }, { type, taskId })
   await Promise.all([invalidate('task-counts', projectId), invalidate('task-stats', projectId)]);
   const payload = { projectId, type, taskId, actorId: userId };
   emitToProject(projectId, 'project:changed', payload, socketId);
+  await announceWork(projectId, socketId);
 }
 
 /**

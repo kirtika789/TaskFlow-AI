@@ -16,6 +16,17 @@ $env:DATABASE_URL = "<your TEST_DATABASE_URL>"; npm run db:deploy; Remove-Item E
 
 Start Redis first: the cache tests need it, and the shared rate-limit test is skipped without it.
 
+## Results: live overview pages (28 December 2026)
+
+166 of 166 automated tests passed. A production build then ran on a local computer without Redis, with two people signed in, and all 8 checks passed in Edge.
+
+| Checked                                                                                      | Result                  |
+| -------------------------------------------------------------------------------------------- | ----------------------- |
+| A renamed task appears on Dashboard, Calendar and My Tasks without a refresh or notification | In about 0.4 seconds    |
+| A new finished task updates Dashboard, Analytics, Calendar and My Projects                   | Correct                 |
+| 20 quick changes                                                                             | 2 reloads, final result |
+| A person removed from the project stops seeing it on all five pages                          | Correct                 |
+
 ## Results: phase 7 (27 December 2026)
 
 161 of 161 automated tests passed. The production build then ran on a local computer, behind a stand-in for Vercel that applied the headers and routing in `vercel.json`. All 109 browser checks passed.

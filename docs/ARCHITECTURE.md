@@ -1,7 +1,5 @@
 # Architecture
 
-Items marked _(planned)_ are decided but not built yet.
-
 ## Overview
 
 ```
@@ -14,7 +12,7 @@ One npm-workspaces repository: `client/` (React), `server/` (Express and Prisma)
 
 ## Request flow
 
-1. The browser calls `/api/...` on its own origin. Vite proxies this in development; the frontend host will rewrite it in production _(planned)_.
+1. The browser calls `/api/...` on its own origin. Vite proxies this in development; Vercel rewrites it in production.
 2. Express applies security headers, CORS, JSON parsing and rate limiting.
 3. Middleware checks the session and team membership, routes validate input with Zod, and services apply role rules and use Prisma.
 4. Success returns `{ "data": ... }`. Failure returns `{ "error": { code, message, details? } }` from one central handler, which never exposes internal errors.
@@ -84,7 +82,8 @@ Tasks have no phase or dependency fields yet, so both are written into the task 
 
 1. `changeProject` in `server/src/services/events.js` runs a change, its activity entry and its notifications in one transaction.
 2. After the commit it clears the cached counts and emits `project:changed` to the project's room. The event says what changed, not its content. Open pages fetch the new data through the normal API and its permission checks.
-3. Saved notifications go to each recipient's own room, so they appear on any page.
+3. It also sends `work:changed` to the own room of everyone who can open the project (`listViewerIds`). Dashboard, Analytics, Calendar, My Projects and My Tasks reload on it, at most every two seconds (`useWorkChanges`).
+4. Saved notifications go to each recipient's own room, so they appear on any page.
 
 **Teams.** Changes to a team, its members, invitations or list of projects send `team:changed` to each member's own room, through `announceTeam`.
 

@@ -4,6 +4,7 @@ export const LiveContext = createContext(null);
 export const useLive = () => use(LiveContext);
 
 const REFRESH_DELAY_MS = 250;
+const OVERVIEW_INTERVAL_MS = 2_000;
 
 /** Calls the latest handler whenever the server sends the event. */
 export function useLiveEvent(name, handler) {
@@ -22,6 +23,42 @@ export function useTeamChanges(refresh, teamId) {
   useLiveEvent('team:changed', (event) => {
     if (!teamId || event.teamId === teamId) refresh();
   });
+}
+
+const WORK_EVENTS = [
+  'connect',
+  'work:changed',
+  'team:changed',
+  'access:changed',
+  'notification:new',
+];
+
+/**
+ * For pages that cover many projects. `refresh` runs shortly after a change in any project the
+ * person can open. While a team is busy it runs at most every two seconds.
+ */
+export function useWorkChanges(refresh) {
+  const { socket } = useLive();
+  const onChange = useEffectEvent(refresh);
+
+  useEffect(() => {
+    let timer;
+    let lastRun = 0;
+    const schedule = () => {
+      if (timer) return;
+      const wait = Math.max(REFRESH_DELAY_MS, lastRun + OVERVIEW_INTERVAL_MS - Date.now());
+      timer = setTimeout(() => {
+        timer = undefined;
+        lastRun = Date.now();
+        onChange();
+      }, wait);
+    };
+    for (const name of WORK_EVENTS) socket.on(name, schedule);
+    return () => {
+      clearTimeout(timer);
+      for (const name of WORK_EVENTS) socket.off(name, schedule);
+    };
+  }, [socket]);
 }
 
 /**

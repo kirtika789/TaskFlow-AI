@@ -9,7 +9,7 @@ import Pagination from '../components/ui/Pagination.jsx';
 import { EmptyState, LoadError, Loading } from '../components/ui/States.jsx';
 import { useAsync } from '../hooks/useAsync.js';
 import { useDebounced } from '../hooks/useDebounced.js';
-import { useLiveEvent } from '../hooks/useLive.js';
+import { useWorkChanges } from '../hooks/useLive.js';
 import { NO_FILTERS } from '../lib/work.js';
 
 const PAGE_SIZE = 25;
@@ -44,7 +44,7 @@ export default function MyTasks() {
     [q, status, priority, sort, showDone, page],
   );
   const { loading, data, error, reload, refresh } = useAsync(load);
-  useLiveEvent('notification:new', refresh);
+  useWorkChanges(refresh);
   const change = (update) => setQuery((current) => ({ ...current, ...update, page: 1 }));
   const filtered = q || status || priority;
 

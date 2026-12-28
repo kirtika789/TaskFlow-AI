@@ -127,7 +127,7 @@ describe('project rooms', () => {
     await settle();
     await people.owner.post(`/api/projects/${other.id}/tasks`).send({ title: 'Later' });
     await settle();
-    expect(socket.events).toHaveLength(1);
+    expect(socket.events.filter((event) => event.name === 'project:changed')).toHaveLength(1);
   });
 
   it('announces every kind of change', async () => {
@@ -178,6 +178,50 @@ describe('project rooms', () => {
     await people.owner.post(`${url}/tasks`).send({ title: '' }).expect(400);
     await settle();
     expect(socket.events).toEqual([]);
+  });
+});
+
+describe('changes for people on other pages', () => {
+  const heard = (socket) => socket.events.filter((event) => event.name === 'work:changed');
+
+  it('reach everyone who can open the project, and nobody else', async () => {
+    const teammate = await sandbox.signUp(`teammate-${team.id}`);
+    await prisma.teamMember.create({ data: { teamId: team.id, userId: teammate.user.id } });
+    const [manager, member, outsider, notInProject] = await Promise.all(
+      [people.manager, people.member, people.outsider, teammate].map((person) =>
+        live.connect(person),
+      ),
+    );
+    await addTask({ title: 'Secret plan' });
+    for (const socket of [manager, member]) {
+      expect(await received(socket, 'work:changed')).toEqual({
+        name: 'work:changed',
+        projectId: project.id,
+      });
+    }
+    await settle();
+    expect(outsider.events).toEqual([]);
+    expect(notInProject.events).toEqual([]);
+  });
+
+  it('stop when someone leaves the project', async () => {
+    const socket = await live.connect(people.member);
+    await people.owner.delete(`${url}/members/${id('member')}`).expect(204);
+    await received(socket, 'access:changed');
+    await addTask();
+    await settle();
+    expect(heard(socket)).toEqual([]);
+  });
+
+  it('skip the tab that made the change', async () => {
+    const [mine, other] = await Promise.all([
+      live.connect(people.owner),
+      live.connect(people.owner),
+    ]);
+    await people.owner.post(`${url}/tasks`).set('X-Socket-Id', mine.id).send({ title: 'Mine' });
+    await received(other, 'work:changed');
+    await settle();
+    expect(heard(mine)).toEqual([]);
   });
 });
 

@@ -14,13 +14,14 @@ import PageHeader from '../components/ui/PageHeader.jsx';
 import StatTile from '../components/ui/StatTile.jsx';
 import { EmptyState, LoadError, Loading } from '../components/ui/States.jsx';
 import { useAsync } from '../hooks/useAsync.js';
-import { useLiveEvent } from '../hooks/useLive.js';
+import { useWorkChanges } from '../hooks/useLive.js';
 import { PRIORITIES, PROJECT_STATUSES, TASK_STATUSES } from '../lib/work.js';
 
 const loadScopes = () => Promise.all([fetchTeams(), fetchProjects()]);
 
 function ScopeFilter({ value, onChange }) {
-  const { data } = useAsync(loadScopes);
+  const { data, refresh } = useAsync(loadScopes);
+  useWorkChanges(refresh);
   const [teams, projects] = data ?? [[], []];
   return (
     <select
@@ -129,8 +130,7 @@ export default function Analytics() {
   const projectId = params.get('project') ?? undefined;
   const load = useCallback(() => fetchAnalytics({ teamId, projectId }), [teamId, projectId]);
   const { loading, data, error, reload, refresh } = useAsync(load);
-  useLiveEvent('connect', refresh);
-  useLiveEvent('notification:new', refresh);
+  useWorkChanges(refresh);
 
   const scope = projectId ? `project:${projectId}` : teamId ? `team:${teamId}` : '';
   const changeScope = (value) => {

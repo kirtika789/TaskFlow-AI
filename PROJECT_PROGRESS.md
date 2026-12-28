@@ -1,13 +1,13 @@
 # Project progress
 
-Read this first in every session, then check `git status` and open only the files needed for the next task. Last updated: 27 December 2026.
+Read this first in every session, then check `git status` and open only the files needed for the next task. Last updated: 28 December 2026.
 
 ## A. Overview
 
 - **Project:** TaskFlow AI, an AI-powered project management platform
 - **Goal:** a functional, secure SaaS app for technical interviews and a portfolio
 - **Stack:** React, Vite, Tailwind CSS; Express, Prisma 7.10.1, PostgreSQL 18; Redis, Socket.IO, Gemini, dnd-kit, Recharts
-- **Stage:** all 7 phases complete; the MVP is online. Next: version 2, when the user asks
+- **Stage:** all 7 phases complete; the MVP is online. Version 2 has started
 
 ## B. Completed work
 
@@ -20,7 +20,7 @@ Read this first in every session, then check `git status` and open only the file
 - **Tasks:** create, edit, delete, assign, subtasks, comments, search, filters, sorting, My Tasks
 - **Board:** drag with mouse, touch or keyboard; order and status saved in PostgreSQL
 - **AI assistant:** Gemini plans with phases, tasks, priorities, estimates and dependencies; edit, approve or reject each one; private history
-- **Live updates:** Socket.IO with 60-second tokens and authorised project rooms; pages recover after reconnecting
+- **Live updates:** Socket.IO with 60-second tokens and authorised project rooms; pages recover after reconnecting. Dashboard, Analytics, Calendar, My Projects and My Tasks follow every project the person can open (`work:changed`, `useWorkChanges`)
 - **Notifications:** saved with the change that caused them; bell, pop-up message, history page, read and unread
 - **Reminders:** due soon and overdue, at startup and every 15 minutes, never repeated
 - **Redis:** rate limits, cached project task counts, Socket.IO adapter; all have fallbacks
@@ -32,7 +32,7 @@ Read this first in every session, then check `git status` and open only the file
 - **Deployment files:** `render.yaml`, `vercel.json`, `/api/health/live`, `TRUST_PROXY_HOPS`
 - **API:** all endpoints are listed in `docs/API_DOCUMENTATION.md`
 - **Frontend:** responsive layout, sign-in and sign-up, dashboard, projects, board and list views, task details, My Tasks, teams, invitations, settings
-- **Tests:** 163 automated, in `server/tests/`. They replace `fetch`, so they never use the Gemini quota
+- **Tests:** 166 automated, in `server/tests/`. They replace `fetch`, so they never use the Gemini quota
 
 - **Dependencies added:** bcrypt, jsonwebtoken (phase 2); @dnd-kit/core, @dnd-kit/sortable, @dnd-kit/utilities (phase 3); socket.io, @socket.io/redis-adapter, socket.io-client (phase 5); recharts (phase 6)
 
@@ -41,7 +41,6 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 ## C. Current status
 
 - **Working:** everything in section B
-- **Partial:** live updates cover project pages, teams and notifications. Dashboard, Analytics, Calendar, My Projects and My Tasks refresh fully only when a notification arrives or a team changes
 - **Not implemented:** version 2 features, listed in `README.md`
 - **AI limits:** `gemini-3.8-flash` was overloaded in every test on 26 December 2026, so the backup `gemini-3.6-flash` answered. A plan took about 40 seconds. Google does not publish the free request limits
 - **Limitations:** rejected AI suggestions are not remembered after a reload; suggested phases and dependencies are saved as text in the task description. No password reset or email verification (both need email, planned for version 2). Signing out clears the cookie but does not revoke a copied token; changing the password does
@@ -51,14 +50,12 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 
 ## D. Next tasks
 
-Version 2, in the agreed order. Start only when the user asks.
+Version 2. The live overview pages are done.
 
-1. Password reset and email verification (check free email services first)
-2. Invitations by email
-3. Fully live Dashboard, Analytics and Calendar
-4. CSV export
-5. Task dependencies, then a Gantt chart
-6. File attachments and a time zone per person
+1. CSV export
+2. Task dependencies, then a Gantt chart (ask first: needs a database change)
+3. File attachments and a time zone per person (ask first: database change, and a storage service)
+4. Password reset, email verification and invitations by email: **postponed by the user on 28 December 2026**, who also declined the database change for it. Render's free plan blocks SMTP, so this needs an email API. Without an own domain, Brevo (300 a day) can reach anyone but shows its own sender address
 
 ## E. Technical decisions
 

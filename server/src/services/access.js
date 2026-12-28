@@ -10,6 +10,21 @@ export const visibleProjects = (userId) => ({
   ],
 });
 
+/** Everyone who may open the project: the same rule as visibleProjects, from the other side. */
+export async function listViewerIds(projectId) {
+  const people = await prisma.teamMember.findMany({
+    where: {
+      team: { projects: { some: { id: projectId } } },
+      OR: [
+        { role: { in: rolesWith('project:manage') } },
+        { user: { projectMemberships: { some: { projectId } } } },
+      ],
+    },
+    select: { userId: true },
+  });
+  return people.map((person) => person.userId);
+}
+
 const withMemberships = (userId) => ({
   team: {
     select: { id: true, name: true, members: { where: { userId }, select: { role: true } } },

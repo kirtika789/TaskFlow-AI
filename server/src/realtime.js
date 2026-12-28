@@ -143,8 +143,10 @@ export function emitToProject(projectId, event, payload, exceptSocketId) {
 
 export const emitToUser = (userId, event, payload) => io?.to(userRoom(userId)).emit(event, payload);
 
-export function emitToUsers(userIds, event, payload) {
-  if (userIds.length > 0) io?.to(userIds.map(userRoom)).emit(event, payload);
+export function emitToUsers(userIds, event, payload, exceptSocketId) {
+  if (userIds.length === 0) return;
+  const target = io?.to(userIds.map(userRoom));
+  (exceptSocketId ? target?.except(exceptSocketId) : target)?.emit(event, payload);
 }
 
 /**

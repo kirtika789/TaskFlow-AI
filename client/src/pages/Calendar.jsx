@@ -9,7 +9,7 @@ import Modal from '../components/ui/Modal.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import { LoadError, Loading } from '../components/ui/States.jsx';
 import { useAsync } from '../hooks/useAsync.js';
-import { useLiveEvent } from '../hooks/useLive.js';
+import { useWorkChanges } from '../hooks/useLive.js';
 import { isMonth, localToday, monthDays, shiftMonth } from '../lib/calendar.js';
 import { formatLongDay, formatMonth } from '../lib/format.js';
 import { isOverdue, TASK_STATUSES } from '../lib/work.js';
@@ -170,8 +170,7 @@ function MonthView({ month, mine, today }) {
     return { month, ...(await fetchCalendar(range)) };
   }, [month, mine]);
   const { loading, data, error, reload, refresh } = useAsync(load);
-  useLiveEvent('connect', refresh);
-  useLiveEvent('notification:new', refresh);
+  useWorkChanges(refresh);
 
   // While another month loads, its grid is shown empty instead of with the wrong month's work.
   const items = groupByDay(data?.month === month ? data : { tasks: [], projects: [] });
