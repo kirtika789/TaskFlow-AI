@@ -1,14 +1,13 @@
 import { useState } from 'react';
+import { logout } from '../../api/auth.js';
 import { getErrorMessage } from '../../api/client.js';
-import { useAuth } from '../../hooks/useAuth.js';
 
 export default function DemoBanner() {
-  const { logout } = useAuth();
   const [error, setError] = useState(null);
   const signUp = async () => {
     try {
       await logout();
-      // A full page load, because signing out makes the route guard redirect to the login page.
+      // Loads a new page without telling the app first, or it would go to the login page instead.
       window.location.assign('/register');
     } catch (failure) {
       setError(getErrorMessage(failure));
