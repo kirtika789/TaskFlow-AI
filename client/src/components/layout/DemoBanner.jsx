@@ -15,8 +15,8 @@ export default function DemoBanner() {
   };
   return (
     <div className="border-b border-line bg-brand-soft px-4 py-2 text-center text-sm sm:px-6">
-      You are using a demo with sample data. Only you can see it, and it is deleted after 24 hours
-      or lost when you sign out.{' '}
+      You are using a demo with sample data. Everyone who tries it sees the same data, and it is
+      reset every day.{' '}
       <button type="button" onClick={signUp} className="font-medium text-brand underline">
         Create your own account
       </button>

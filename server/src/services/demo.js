@@ -1,15 +1,15 @@
 import { randomUUID } from 'node:crypto';
+import { env } from '../config/env.js';
 import { localDate, toDate } from '../lib/dates.js';
 import { DEMO_DOMAIN } from '../lib/demo.js';
-import { AppError } from '../lib/errors.js';
 import { logger } from '../lib/logger.js';
 import { prisma } from '../lib/prisma.js';
 import { disconnectUser } from '../realtime.js';
 
 const DAY_MS = 24 * 60 * 60_000;
 const CLEANUP_EVERY_MS = 60 * 60_000;
-/** Keeps a flood of visitors from filling the free database. */
-const MAX_DEMOS = 100;
+/** Any fixed number. Two first visitors at once must not build two demos. */
+const DEMO_LOCK = 7_301_946;
 const POSITION_GAP = 1024;
 
 /**
@@ -248,27 +248,30 @@ function buildDemo(timeZone) {
   return { ids, teamId, rows };
 }
 
-/** Gives a visitor an account of their own with sample data. Visitors never share anything. */
-export async function createDemo(timeZone) {
-  const guests = await prisma.user.count({
-    where: { email: { startsWith: 'guest-', endsWith: DEMO_DOMAIN } },
-  });
-  if (guests >= MAX_DEMOS) {
-    throw new AppError(
-      503,
-      'DEMO_FULL',
-      'Too many people are trying the demo right now. Please create a free account instead.',
-    );
-  }
-  const { ids, teamId, rows } = buildDemo(timeZone);
-  await prisma.$transaction(
+/**
+ * Returns the one guest account that all visitors share. It is built again only when someone
+ * opens the demo and the last one is more than a day old, so its dates stay close to today.
+ */
+export function openDemo() {
+  return prisma.$transaction(
     async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${DEMO_LOCK})`;
+      const current = await tx.user.findFirst({
+        where: {
+          email: { startsWith: 'guest-', endsWith: DEMO_DOMAIN },
+          createdAt: { gte: new Date(Date.now() - DAY_MS) },
+        },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (current) return current;
+
+      const { ids, teamId, rows } = buildDemo(env.APP_TIMEZONE);
       await tx.user.createMany({ data: rows.users });
       await tx.team.create({
         data: {
           id: teamId,
           name: 'Demo team',
-          description: 'Sample data. Change anything you like.',
+          description: 'Sample data, shared by everyone who tries the demo.',
           ownerId: ids.guest,
           members: {
             create: Object.entries(PEOPLE).map(([key, { role }]) => ({ userId: ids[key], role })),
@@ -283,10 +286,10 @@ export async function createDemo(timeZone) {
       await tx.comment.createMany({ data: rows.comments });
       await tx.activityLog.createMany({ data: rows.activity });
       await tx.notification.createMany({ data: rows.notifications });
+      return tx.user.findUniqueOrThrow({ where: { id: ids.guest } });
     },
-    { timeout: 20_000 },
+    { maxWait: 10_000, timeout: 20_000 },
   );
-  return prisma.user.findUniqueOrThrow({ where: { id: ids.guest } });
 }
 
 /** Deletes demo accounts older than a day, with their teams. Never touches other accounts. */

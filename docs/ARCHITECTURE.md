@@ -69,7 +69,13 @@ Files are stored in PostgreSQL, so no other service is needed. `AttachmentConten
 
 ## Demo
 
-`POST /api/auth/demo` creates a guest, three team mates and sample projects in one transaction (`server/src/services/demo.js`). Every visitor gets a separate copy, so nobody can spoil it for others. Demo accounts are recognised by their address under `demo.taskflow.invalid`, which cannot be registered, so no database change was needed. They are deleted after 24 hours, checked at startup and every hour. At most 100 exist at a time. They cannot add files, and may use the AI 3 times an hour, because both limits are shared with real users.
+`POST /api/auth/demo` signs every visitor in to one shared guest account with sample projects (`server/src/services/demo.js`). It is built again only when someone opens the demo and the last one is over a day old, so visits cost almost no database work and the dates stay close to today. A PostgreSQL advisory lock keeps two first visitors from building two. Demo accounts are recognised by their address under `demo.taskflow.invalid`, which cannot be registered. Expired ones are deleted at startup and every hour.
+
+Visitors can edit and move tasks, and others see those changes until the next reset. Deleting, team changes, invitations and profile changes are refused (`isRefusedInDemo`), so nobody can empty the demo or connect it to real accounts. Files are refused too, and all visitors together may use the AI 3 times an hour.
+
+## Sleeping server
+
+Render's free server sleeps after 15 idle minutes, and answers with its own 502 page while starting. `whenAwake` (`client/src/api/client.js`) repeats the session check, sign-in, demo and invitation preview for up to 90 seconds. Other requests are not repeated, because sending a change twice could save it twice.
 
 ## Calendar link
 

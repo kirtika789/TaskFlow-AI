@@ -1,3 +1,4 @@
+import { isDemo, isRefusedInDemo } from '../lib/demo.js';
 import { forbidden, notFound, unauthorized } from '../lib/errors.js';
 import { can } from '../lib/permissions.js';
 import { prisma } from '../lib/prisma.js';
@@ -10,6 +11,9 @@ export async function requireAuth(req, res, next) {
   if (!user || user.tokenVersion !== session.tokenVersion) {
     endSession(res);
     throw unauthorized();
+  }
+  if (isDemo(user) && isRefusedInDemo(req)) {
+    throw forbidden('This is turned off in the shared demo. Create an account to try it.');
   }
   req.user = user;
   next();

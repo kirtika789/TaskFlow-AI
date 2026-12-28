@@ -15,7 +15,7 @@ export default function AuthProvider({ children }) {
     let active = true;
     onSessionEnd(() => setState({ status: 'anonymous', user: null }));
     authApi
-      .fetchMe()
+      .fetchMe(() => active && setState({ status: 'loading', user: null, waking: true }))
       .then((user) => active && setUser(user))
       .catch((error) => {
         // The interceptor has already handled a 401: that is simply "not signed in".
@@ -35,7 +35,7 @@ export default function AuthProvider({ children }) {
       register: async (input) => {
         setUser(await authApi.register({ ...input, timeZone: browserTimeZone() }));
       },
-      startDemo: async () => setUser(await authApi.startDemo({ timeZone: browserTimeZone() })),
+      startDemo: async () => setUser(await authApi.startDemo()),
       logout: async () => {
         await authApi.logout();
         setState({ status: 'anonymous', user: null, signedOut: true });

@@ -116,9 +116,9 @@ Taken from the running app with demo data.
 
 https://taskflow-ai-orpin.vercel.app
 
-Choose **Try the demo** on the login page to look around without signing up. Every visitor gets a separate copy with sample data, deleted after 24 hours.
+Choose **Try the demo** on the login page to look around without signing up. Everyone sees the same sample data, which is reset once a day.
 
-It runs on free hosting: after 15 idle minutes the first request takes about a minute.
+It runs on free hosting: after 15 idle minutes the first request takes about a minute. The app says so and opens by itself.
 
 ## Documentation
 

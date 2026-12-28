@@ -1,4 +1,4 @@
-import { api } from './client.js';
+import { api, whenAwake } from './client.js';
 
 const pick = (key) => (response) => response.data.data[key];
 
@@ -23,6 +23,6 @@ export const revokeInvitation = (id, invitationId) =>
   api.delete(`/teams/${id}/invitations/${invitationId}`);
 
 export const previewInvitation = (token) =>
-  api.post('/invitations/preview', { token }).then(pick('invitation'));
+  whenAwake(() => api.post('/invitations/preview', { token })).then(pick('invitation'));
 export const acceptInvitation = (token) =>
   api.post('/invitations/accept', { token }).then(pick('teamId'));

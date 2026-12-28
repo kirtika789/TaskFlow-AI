@@ -16,6 +16,10 @@ $env:DATABASE_URL = "<your TEST_DATABASE_URL>"; npm run db:deploy; Remove-Item E
 
 Start Redis first: the cache tests need it, and the shared rate-limit test is skipped without it.
 
+## Results: shared demo and sleeping server (28 December 2026)
+
+230 of 230 automated tests passed. New ones cover two visitors arriving at once, the daily replacement, and what the demo refuses. In Edge, on a production build on a local computer, the 502 page of a starting server was imitated: the app showed the waking message and then opened by itself. The demo now shares one copy, so the separate copies described below no longer exist.
+
 ## Results: demo (28 December 2026)
 
 229 of 229 automated tests passed, 5 of them new: sample data, separate copies, no file uploads, no password, and deletion after a day without touching other accounts. The browser checks passed in Edge on a production build on a local computer.

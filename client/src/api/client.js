@@ -32,7 +32,29 @@ export function getErrorMessage(error) {
   const message = error.response?.data?.error?.message;
   if (message) return message;
   if (error.code === 'ECONNABORTED') return 'The server took too long to respond.';
-  return 'The server could not be reached. Check that the API is running.';
+  return 'The server could not be reached. Please try again in a minute.';
+}
+
+const WAKE_UP_MS = 90_000;
+const RETRY_AFTER_MS = 3_000;
+
+/**
+ * The free server sleeps when nobody uses it. Until it is awake, requests time out or get an
+ * error page from the hosting service instead of an answer from the API, so this tries again.
+ * Only for requests that are safe to send twice.
+ */
+export async function whenAwake(send, onWaiting = () => {}) {
+  const giveUpAt = Date.now() + WAKE_UP_MS;
+  for (;;) {
+    try {
+      return await send();
+    } catch (error) {
+      const answered = error.response?.data?.error || error.response?.status < 500;
+      if (answered || Date.now() > giveUpAt) throw error;
+      onWaiting();
+      await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER_MS));
+    }
+  }
 }
 
 /** Validation messages from the API, keyed by field name. Keeps the first one per field. */

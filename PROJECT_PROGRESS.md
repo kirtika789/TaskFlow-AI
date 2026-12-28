@@ -28,7 +28,8 @@ Read this first in every session, then check `git status` and open only the file
 - **Analytics:** totals, weekly trend, status, priority, people and project progress; filter by team or project
 - **Password fields:** `PasswordField` has a show and hide button; use it for every password
 - **Themes:** Light and Dark Emerald, saved per browser (`client/src/lib/theme.js`)
-- **Demo:** "Try the demo" on the login page makes a separate copy per visitor, deleted after 24 hours (`server/src/services/demo.js`)
+- **Demo:** "Try the demo" on the login page opens one shared demo with the same data for everyone (the user's choice, to save the free limits). It is built again at most once a day, when someone opens it (`server/src/services/demo.js`). `isRefusedInDemo` lists what is turned off
+- **Sleeping server:** the app retries for 90 seconds and says the server is waking up (`whenAwake` in `client/src/api/client.js`)
 - **Board columns:** edited in project settings (`server/src/services/columns.js`, `client/src/components/projects/ColumnsCard.jsx`). Each belongs to one of the five statuses
 - **Weekly report:** Reports tab of a project (`server/src/services/reports.js`, `client/src/components/projects/ProjectReports.jsx`)
 - **Calendar link:** created in Settings (`server/src/services/calendarFeed.js`, `server/src/lib/ics.js`)

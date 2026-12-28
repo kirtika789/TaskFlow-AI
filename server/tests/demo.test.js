@@ -8,9 +8,9 @@ import { app, createSandbox, PASSWORD } from './helpers.js';
 const sandbox = createSandbox();
 const started = [];
 
-async function startDemo(input = {}) {
+async function startDemo() {
   const agent = request.agent(app);
-  const { user } = (await agent.post('/api/auth/demo').send(input).expect(201)).body.data;
+  const { user } = (await agent.post('/api/auth/demo').expect(200)).body.data;
   started.push(user.email.slice('guest-'.length));
   return Object.assign(agent, { user });
 }
@@ -27,8 +27,8 @@ afterAll(async () => {
 
 describe('demo', () => {
   it('signs a visitor in to sample data that fills every page', async () => {
-    const guest = await startDemo({ timeZone: 'Europe/London' });
-    expect(guest.user).toMatchObject({ name: 'Guest', isDemo: true, timeZone: 'Europe/London' });
+    const guest = await startDemo();
+    expect(guest.user).toMatchObject({ name: 'Guest', isDemo: true });
     const projects = await projectsOf(guest);
     expect(projects.map(({ name }) => name).sort()).toEqual([
       'Customer survey',
@@ -41,12 +41,30 @@ describe('demo', () => {
     expect(JSON.stringify(notifications)).toContain('Ben Carter commented on');
   });
 
-  it('gives every visitor a separate copy', async () => {
-    const [first, second] = await Promise.all([startDemo(), startDemo({ timeZone: 'Mars/Base' })]);
-    const [project] = await projectsOf(first);
-    await second.get(`/api/projects/${project.id}`).expect(404);
-    await first.delete(`/api/projects/${project.id}`).expect(204);
+  it('is the same for every visitor, even when two arrive at once', async () => {
+    await prisma.team.deleteMany({ where: { owner: everyone() } });
+    await prisma.user.deleteMany({ where: everyone() });
+    const [first, second] = await Promise.all([startDemo(), startDemo()]);
+    expect(second.user.id).toBe(first.user.id);
+    expect((await startDemo()).user.id).toBe(first.user.id);
     expect(await projectsOf(second)).toHaveLength(2);
+  });
+
+  it('lets visitors move tasks but not remove data or reach real accounts', async () => {
+    const guest = await startDemo();
+    const [project] = await projectsOf(guest);
+    const { tasks } = (await guest.get('/api/tasks').expect(200)).body.data;
+    const { teams } = (await guest.get('/api/teams').expect(200)).body.data;
+    await guest.patch(`/api/tasks/${tasks[0].id}`).send({ priority: 'LOW' }).expect(200);
+    await guest.delete(`/api/projects/${project.id}`).expect(403);
+    await guest.delete(`/api/tasks/${tasks[0].id}`).expect(403);
+    await guest
+      .post(`/api/teams/${teams[0].id}/invitations`)
+      .send({ email: 'someone@example.com', role: 'ADMIN' })
+      .expect(403);
+    await guest.post('/api/invitations/accept').send({ token: 'x' }).expect(403);
+    await guest.patch('/api/auth/me').send({ name: 'Changed' }).expect(403);
+    expect(await projectsOf(guest)).toHaveLength(2);
   });
 
   it('cannot use shared file storage', async () => {
@@ -70,9 +88,8 @@ describe('demo', () => {
       .expect(400);
   });
 
-  it('is deleted after a day, and nothing else is', async () => {
+  it('is replaced after a day, and nothing else is deleted', async () => {
     const old = await startDemo();
-    const fresh = await startDemo();
     const real = await sandbox.signUp('real');
     expect(real.user.isDemo).toBe(false);
     const { team } = (await real.post('/api/teams').send({ name: 'Mine' })).body.data;
@@ -85,6 +102,8 @@ describe('demo', () => {
       data: { createdAt: longAgo },
     });
 
+    const fresh = await startDemo();
+    expect(fresh.user.id).not.toBe(old.user.id);
     expect(await deleteExpiredDemos()).toBe(4);
     await old.get('/api/auth/me').expect(401);
     expect(await prisma.project.count({ where: { id: oldProject } })).toBe(0);

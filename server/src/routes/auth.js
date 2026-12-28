@@ -13,7 +13,7 @@ import { emailSchema, parseBody, requiredText } from '../lib/validate.js';
 import { requireAuth } from '../middleware/auth.js';
 import { createLimiter } from '../middleware/rateLimit.js';
 import { disconnectUser } from '../realtime.js';
-import { createDemo } from '../services/demo.js';
+import { openDemo } from '../services/demo.js';
 
 const FIFTEEN_MINUTES = 15 * 60_000;
 export const AVATAR_COLORS = ['teal', 'sky', 'violet', 'rose', 'amber', 'slate'];
@@ -37,15 +37,6 @@ const profileSchema = z
   .refine((value) => Object.keys(value).length > 0, 'Nothing to update');
 const passwordSchema = z.object({ currentPassword, newPassword: newPasswordSchema });
 
-const demoSchema = z.object({
-  timeZone: timeZone.default(env.APP_TIMEZONE).catch(env.APP_TIMEZONE),
-});
-
-const demoLimiter = createLimiter({
-  name: 'demo',
-  windowMs: 60 * 60_000,
-  limit: env.NODE_ENV === 'test' ? 10_000 : 10,
-});
 const accountLimiter = createLimiter({
   name: 'account',
   windowMs: FIFTEEN_MINUTES,
@@ -115,10 +106,10 @@ authRouter.post('/login', accountLimiter, guessLimiter, async (req, res) => {
   res.json({ data: { user: toProfile(user) } });
 });
 
-authRouter.post('/demo', demoLimiter, async (req, res) => {
-  const user = await createDemo(parseBody(demoSchema, req).timeZone);
+authRouter.post('/demo', accountLimiter, async (_req, res) => {
+  const user = await openDemo();
   startSession(res, user);
-  res.status(201).json({ data: { user: toProfile(user) } });
+  res.json({ data: { user: toProfile(user) } });
 });
 
 authRouter.get('/socket-token', requireAuth, (req, res) => {

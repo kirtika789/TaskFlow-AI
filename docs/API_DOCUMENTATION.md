@@ -50,16 +50,16 @@ Public. Returns 200 while the server is running, without using the database. For
 
 The session is a JWT in the httpOnly cookie `taskflow_session`, valid for 7 days. State-changing requests that carry an `Origin` header must come from `CLIENT_ORIGIN`.
 
-| Endpoint                     | Body                             | Result                                                                                                  |
-| ---------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `POST /api/auth/register`    | `name`, `email`, `password`      | 201 `{ user }`, starts a session                                                                        |
-| `POST /api/auth/login`       | `email`, `password`              | 200 `{ user }`, starts a session                                                                        |
-| `POST /api/auth/demo`        | Optional `timeZone`              | 201 `{ user }`, signed in to a new demo account. 10 an hour per address; 503 `DEMO_FULL` when 100 exist |
-| `POST /api/auth/logout`      |                                  | 204                                                                                                     |
-| `GET /api/auth/me`           |                                  | 200 `{ user }`                                                                                          |
-| `GET /api/auth/socket-token` |                                  | 200 `{ token }`, valid for 60 seconds                                                                   |
-| `PATCH /api/auth/me`         | `name`, `avatar` (any)           | 200 `{ user }`                                                                                          |
-| `PUT /api/auth/me/password`  | `currentPassword`, `newPassword` | 200 `{ user }`, ends other sessions                                                                     |
+| Endpoint                     | Body                             | Result                                                                                                                                                       |
+| ---------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /api/auth/register`    | `name`, `email`, `password`      | 201 `{ user }`, starts a session                                                                                                                             |
+| `POST /api/auth/login`       | `email`, `password`              | 200 `{ user }`, starts a session                                                                                                                             |
+| `POST /api/auth/demo`        | None                             | 200 `{ user }`, signed in to the shared demo account. That account gets 403 for every `DELETE` and for changes under `/teams`, `/invitations` and `/auth/me` |
+| `POST /api/auth/logout`      |                                  | 204                                                                                                                                                          |
+| `GET /api/auth/me`           |                                  | 200 `{ user }`                                                                                                                                               |
+| `GET /api/auth/socket-token` |                                  | 200 `{ token }`, valid for 60 seconds                                                                                                                        |
+| `PATCH /api/auth/me`         | `name`, `avatar` (any)           | 200 `{ user }`                                                                                                                                               |
+| `PUT /api/auth/me/password`  | `currentPassword`, `newPassword` | 200 `{ user }`, ends other sessions                                                                                                                          |
 
 - Passwords: at least 8 characters and at most 72 bytes.
 - `avatar`: `teal`, `sky`, `violet`, `rose`, `amber` or `slate`.

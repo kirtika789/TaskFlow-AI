@@ -3,7 +3,17 @@ import { useAuth } from '../../hooks/useAuth.js';
 import { LoadError, Loading } from '../ui/States.jsx';
 
 function SessionGate({ children }) {
-  const { status, error, retry } = useAuth();
+  const { status, waking, error, retry } = useAuth();
+  if (waking) {
+    return (
+      <main className="mx-auto grid min-h-dvh max-w-lg content-center gap-4 p-4 text-center">
+        <Loading className="" />
+        <p role="status" className="text-sm text-muted">
+          The server is waking up. This can take about a minute, and the page opens by itself.
+        </p>
+      </main>
+    );
+  }
   if (status === 'loading') return <Loading className="min-h-dvh" />;
   if (status === 'error') {
     return (

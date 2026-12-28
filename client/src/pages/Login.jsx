@@ -28,12 +28,12 @@ function DemoButton() {
   return (
     <div className="mt-6 border-t border-line pt-6">
       <Button variant="secondary" busy={busy} onClick={start} className="w-full">
-        {busy ? 'Preparing your demo…' : 'Try the demo'}
+        {busy ? 'Opening the demo…' : 'Try the demo'}
       </Button>
       <p className="mt-2 text-center text-sm text-muted">
         {busy
           ? 'The first start can take about a minute.'
-          : 'No sign-up needed. You get your own copy with sample data.'}
+          : 'No sign-up needed. Opens a shared project with sample data.'}
       </p>
       <Alert className="mt-3">{error}</Alert>
     </div>
