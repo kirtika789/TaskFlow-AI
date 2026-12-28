@@ -22,6 +22,11 @@ export const updateTask = (id, input) => api.patch(`/tasks/${id}`, input).then(p
 export const moveTask = (id, input) => api.post(`/tasks/${id}/move`, input).then(pick('task'));
 export const deleteTask = (id) => api.delete(`/tasks/${id}`);
 
+export const addDependency = (taskId, dependsOnId) =>
+  api.post(`/tasks/${taskId}/dependencies`, { dependsOnId });
+export const removeDependency = (taskId, dependsOnId) =>
+  api.delete(`/tasks/${taskId}/dependencies/${dependsOnId}`);
+
 export const createSubtask = (taskId, title) => api.post(`/tasks/${taskId}/subtasks`, { title });
 export const updateSubtask = (taskId, id, input) =>
   api.patch(`/tasks/${taskId}/subtasks/${id}`, input);

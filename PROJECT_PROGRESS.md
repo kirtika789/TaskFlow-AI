@@ -13,7 +13,7 @@ Read this first in every session, then check `git status` and open only the file
 
 - **Repository:** npm workspaces, ESLint, Prettier, Git
 - **Backend:** environment validation, Prisma and Redis clients, central errors, rate limiting, health route, graceful shutdown
-- **Database:** 12 models. Migrations `20261225000000_init` and `20261226000000_ai_history_tracking` (adds `model`, `errorCode` and `addedKeys` to `AIHistory`) and `20261227000000_task_completed_by` (adds `Task.completedBy`), applied to both databases
+- **Database:** 13 models. Migrations `20261225000000_init` and `20261226000000_ai_history_tracking` (adds `model`, `errorCode` and `addedKeys` to `AIHistory`) and `20261227000000_task_completed_by` (adds `Task.completedBy`) and `20261228000000_task_dependencies` (adds `TaskDependency`), applied to both local databases; Render applies them online when it starts
 - **Authentication:** register, login, logout, profile, password change; JWT in an httpOnly cookie; guess limiting; origin check
 - **Teams:** create, edit, delete, transfer, leave; member roles; hashed one-time invitation links
 - **Projects:** create, edit, delete, people, dates, status, priority, progress calculated from tasks
@@ -28,12 +28,14 @@ Read this first in every session, then check `git status` and open only the file
 - **Analytics:** totals, weekly trend, status, priority, people and project progress; filter by team or project
 - **Password fields:** `PasswordField` has a show and hide button; use it for every password
 - **Themes:** Light and Dark Emerald, saved per browser (`client/src/lib/theme.js`)
+- **Dependencies:** a task cannot start or finish until the tasks it depends on are done (`server/src/services/dependencies.js`). Circles are refused. AI tasks approved together are linked
+- **Timeline:** Gantt view in each project, drawn without a library (`client/src/lib/timeline.js`)
 - **CSV export:** tasks from a project or My Tasks with the current filters, and every Analytics table (`client/src/lib/csv.js`). Files are made in the browser from data the person already has
 - **Calendar and search:** month view of deadlines; search with Ctrl+K
 - **Deployment files:** `render.yaml`, `vercel.json`, `/api/health/live`, `TRUST_PROXY_HOPS`
 - **API:** all endpoints are listed in `docs/API_DOCUMENTATION.md`
 - **Frontend:** responsive layout, sign-in and sign-up, dashboard, projects, board and list views, task details, My Tasks, teams, invitations, settings
-- **Tests:** 166 automated, in `server/tests/`. They replace `fetch`, so they never use the Gemini quota
+- **Tests:** 176 automated, in `server/tests/`. They replace `fetch`, so they never use the Gemini quota
 
 - **Dependencies added:** bcrypt, jsonwebtoken (phase 2); @dnd-kit/core, @dnd-kit/sortable, @dnd-kit/utilities (phase 3); socket.io, @socket.io/redis-adapter, socket.io-client (phase 5); recharts (phase 6)
 
@@ -44,18 +46,17 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 - **Working:** everything in section B
 - **Not implemented:** version 2 features, listed in `README.md`
 - **AI limits:** `gemini-3.8-flash` was overloaded in every test on 26 December 2026, so the backup `gemini-3.6-flash` answered. A plan took about 40 seconds. Google does not publish the free request limits
-- **Limitations:** rejected AI suggestions are not remembered after a reload; suggested phases and dependencies are saved as text in the task description. No password reset or email verification (both need email, planned for version 2). Signing out clears the cookie but does not revoke a copied token; changing the password does
+- **Limitations:** rejected AI suggestions are not remembered after a reload; suggested phases are saved as text in the task description, and so are dependencies on suggestions approved at another time. No password reset or email verification (both need email, planned for version 2). Signing out clears the cookie but does not revoke a copied token; changing the password does
 - **Known bugs:** none. Times saved before the UTC fix were corrected in the local `taskflow` database on 27 December 2026
 - **Dependency warnings:** none. `overrides` in the root `package.json` updates `effect` and `mysql2`, which Prisma 7.10.1 pins to older versions. Remove the overrides when a newer Prisma no longer needs them. npm ignores changed overrides while the old lock entries exist, so check `npm audit` after editing them; `npm ls` marks both as invalid, which is expected
 - **Testing:** see `docs/TESTING.md`
 
 ## D. Next tasks
 
-Version 2. The live overview pages and CSV export are done.
+Version 2. The live overview pages, CSV export, dependencies and the Gantt timeline are done.
 
-1. Task dependencies, then a Gantt chart (ask first: needs a database change)
-2. File attachments and a time zone per person (ask first: database change, and a storage service)
-3. Password reset, email verification and invitations by email: **postponed by the user on 28 December 2026**, who also declined the database change for it. Render's free plan blocks SMTP, so this needs an email API. Without an own domain, Brevo (300 a day) can reach anyone but shows its own sender address
+1. File attachments and a time zone per person (ask first: database change, and a storage service)
+2. Password reset, email verification and invitations by email: **postponed by the user on 28 December 2026**, who also declined the database change for it. Render's free plan blocks SMTP, so this needs an email API. Without an own domain, Brevo (300 a day) can reach anyone but shows its own sender address
 
 ## E. Technical decisions
 

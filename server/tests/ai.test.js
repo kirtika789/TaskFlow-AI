@@ -208,6 +208,18 @@ describe('approving suggestions', () => {
     expect(tasks[1].description).toBe('D\n\nPhase: Build\nDo first: Task B');
   });
 
+  it('links tasks that were approved together', async () => {
+    await approve([pick('t1'), pick('t2'), pick('t3')]).expect(201);
+    const response = await people.lead.get(`/api/projects/${project.id}/tasks`);
+    const { tasks } = response.body.data;
+    expect(tasks.map((item) => item.dependsOn.map((other) => other.title))).toEqual([
+      [],
+      ['Edited t1'],
+      ['Edited t2'],
+    ]);
+    expect(tasks[2].description).toBe('D\n\nPhase: Build');
+  });
+
   it('allows the rest later, but never the same one twice', async () => {
     expect((await approve([pick('t1')])).status).toBe(201);
     expect((await approve([pick('t1'), pick('t2')])).status).toBe(409);

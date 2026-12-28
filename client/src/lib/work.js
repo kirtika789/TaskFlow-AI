@@ -49,6 +49,10 @@ export function isOverdue({ dueDate, status }) {
   return dueDate < localToday();
 }
 
+/** Unfinished tasks that must be done before this one. Empty once the task itself is done. */
+export const waitingFor = ({ status, dependsOn }) =>
+  status === 'DONE' ? [] : dependsOn.filter((other) => other.status !== 'DONE');
+
 /** Form inputs hold strings; the API expects null for "not set" and a number for hours. */
 export function toPayload(values) {
   const payload = { ...values };

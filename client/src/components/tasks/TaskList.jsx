@@ -1,6 +1,6 @@
 import { TASK_STATUSES } from '../../lib/work.js';
 import Avatar from '../ui/Avatar.jsx';
-import { DueDate, PriorityBadge, StatusBadge } from '../ui/Badges.jsx';
+import { DueDate, PriorityBadge, StatusBadge, WaitingBadge } from '../ui/Badges.jsx';
 import Card from '../ui/Card.jsx';
 
 /** `renderTitle` supplies the link or button that opens a task. */
@@ -16,6 +16,7 @@ export default function TaskList({ tasks, renderTitle, showProject = false }) {
             <p className="text-sm font-medium break-words">{renderTitle(task)}</p>
             {showProject && <p className="text-sm text-muted">{task.project.name}</p>}
           </div>
+          <WaitingBadge task={task} />
           <DueDate item={task} />
           <PriorityBadge priority={task.priority} />
           <StatusBadge status={TASK_STATUSES[task.status]} />

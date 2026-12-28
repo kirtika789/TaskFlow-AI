@@ -182,6 +182,17 @@ People see and change only their own.
 
 Types: `TASK_ASSIGNED`, `TASK_COMMENTED`, `TASK_COMPLETED`, `TASK_DUE_SOON`, `TASK_OVERDUE`, `PROJECT_UPDATED`
 
+## Task dependencies
+
+Only for people who manage the project. Both tasks must be in the same project.
+
+| Endpoint                                          | Body          | Result                                                              |
+| ------------------------------------------------- | ------------- | ------------------------------------------------------------------- |
+| `POST /api/tasks/:taskId/dependencies`            | `dependsOnId` | `{ task }`. 409 if the tasks would depend on each other in a circle |
+| `DELETE /api/tasks/:taskId/dependencies/:otherId` |               | 204                                                                 |
+
+Tasks include `dependsOn`, a list of `{ id, title, status }`. A single task also includes `neededBy`. Changing the status of a waiting task to `IN_PROGRESS`, `IN_REVIEW` or `DONE` fails with 409. A task that had already started may still move between columns, except to `DONE`.
+
 ## Live events (Socket.IO)
 
 Connect with `auth: { token }` from `GET /api/auth/socket-token`. A refused connection fails with `UNAUTHORIZED`.
@@ -200,7 +211,7 @@ Connect with `auth: { token }` from `GET /api/auth/socket-token`. A refused conn
 | `team:changed`       | `teamId`. Fetch the data through the API                                 |
 | `access:changed`     | `projectIds` to join again, because the person's access changed          |
 
-Change types: `project.updated`, `project.deleted`, `members.changed`, `task.created`, `task.updated`, `task.moved`, `task.deleted`, `tasks.added`, `subtask.changed`, `comment.created`, `comment.deleted`
+Change types: `project.updated`, `project.deleted`, `members.changed`, `task.created`, `task.updated`, `task.moved`, `task.deleted`, `tasks.added`, `subtask.changed`, `comment.created`, `comment.deleted`, `dependencies.changed`
 
 Send the socket's id as `X-Socket-Id` with API requests to avoid being told about your own changes.
 

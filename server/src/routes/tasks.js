@@ -3,6 +3,7 @@ import { forbidden } from '../lib/errors.js';
 import { parseBody, parseId } from '../lib/validate.js';
 import { getSocketId, requireAuth } from '../middleware/auth.js';
 import { getTaskAccess } from '../services/access.js';
+import { addDependency, removeDependency } from '../services/dependencies.js';
 import * as tasks from '../services/tasks.js';
 import * as schemas from './schemas.js';
 
@@ -49,9 +50,24 @@ task.post('/move', requireContribute, async (req, res) => {
   res.json({ data: { task: await tasks.moveTask(req.access, input) } });
 });
 
-task.delete('/', async (req, res) => {
+function requireManage(req, _res, next) {
   if (!req.access.canManage) throw forbidden();
+  next();
+}
+
+task.delete('/', requireManage, async (req, res) => {
   await tasks.deleteTask(req.access);
+  res.status(204).end();
+});
+
+task.post('/dependencies', requireManage, async (req, res) => {
+  const { dependsOnId } = parseBody(schemas.dependencySchema, req);
+  await addDependency(req.access, dependsOnId);
+  res.status(201).json({ data: { task: await tasks.getTask(req.access) } });
+});
+
+task.delete('/dependencies/:id', requireManage, async (req, res) => {
+  await removeDependency(req.access, parseId(req.params.id, 'That dependency no longer exists'));
   res.status(204).end();
 });
 

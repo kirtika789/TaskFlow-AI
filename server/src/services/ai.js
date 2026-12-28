@@ -3,6 +3,7 @@ import { AppError, conflict, forbidden, notFound } from '../lib/errors.js';
 import { prisma } from '../lib/prisma.js';
 import { getProjectAccess } from './access.js';
 import { recordActivity } from './activity.js';
+import { reaches } from './dependencies.js';
 import { changeProject } from './events.js';
 import { aiError, generateJson, isAIConfigured } from './gemini.js';
 import { lockProject } from './projects.js';
@@ -165,7 +166,26 @@ export async function getGeneration(userId, id) {
   return toGeneration(entry);
 }
 
-/** Tasks have no phase or dependency fields yet, so both are kept as text. */
+/**
+ * Dependencies between tasks approved together, as [task key, key it depends on]. Any that would
+ * form a circle are left out.
+ */
+function linkTogether(suggestions, approved) {
+  const edges = new Map();
+  for (const [key, { dependsOn }] of suggestions) {
+    if (!approved.has(key)) continue;
+    for (const other of dependsOn) {
+      if (!approved.has(other) || reaches(edges, other, key)) continue;
+      edges.set(key, [...(edges.get(key) ?? []), other]);
+    }
+  }
+  return edges;
+}
+
+/**
+ * Tasks have no phase field, so it is kept as text. So are dependencies on suggestions that were
+ * not approved in the same step.
+ */
 function describeTask(task, phase, dependencies) {
   const notes = [`Phase: ${phase}`];
   if (dependencies.length > 0) notes.push(`Do first: ${dependencies.join('; ')}`);
@@ -202,17 +222,26 @@ export async function addApprovedTasks(userId, id, { projectId, tasks }) {
 
       await lockProject(tx, projectId);
       // Walks the plan rather than the request, so tasks land on the board in plan order.
+      const links = linkTogether(suggestions, approved);
+      const ids = new Map();
       for (const [key, { phase, dependsOn }] of suggestions) {
         const task = approved.get(key);
         if (!task) continue;
-        await insertTask(tx, access, {
+        const unlinked = dependsOn.filter((other) => !links.get(key)?.includes(other));
+        const created = await insertTask(tx, access, {
           title: task.title,
-          description: describeTask(task, phase, dependsOn.map(titleOf)),
+          description: describeTask(task, phase, unlinked.map(titleOf)),
           priority: task.priority,
           estimatedHours: task.estimatedHours,
           status: 'BACKLOG',
         });
+        ids.set(key, created.id);
       }
+      await tx.taskDependency.createMany({
+        data: [...links].flatMap(([key, others]) =>
+          others.map((other) => ({ taskId: ids.get(key), dependsOnId: ids.get(other) })),
+        ),
+      });
       const updated = await tx.aIHistory.update({
         where: { id },
         data: { projectId, addedKeys: { push: [...approved.keys()] } },

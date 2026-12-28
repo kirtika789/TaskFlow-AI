@@ -16,6 +16,17 @@ $env:DATABASE_URL = "<your TEST_DATABASE_URL>"; npm run db:deploy; Remove-Item E
 
 Start Redis first: the cache tests need it, and the shared rate-limit test is skipped without it.
 
+## Results: dependencies and timeline (28 December 2026)
+
+176 of 176 automated tests passed, 10 of them new: permissions, circles, simultaneous requests, deletion, waiting tasks and AI links. All 15 browser checks passed in Edge on a production build on a local computer.
+
+| Checked                                                             | Result                                      |
+| ------------------------------------------------------------------- | ------------------------------------------- |
+| Dragging a waiting task to In progress                              | Card returns and the reason is shown        |
+| Adding, removing and following dependencies in the task window      | Correct; circles refused                    |
+| Timeline bars, arrows and scales, undated tasks and a mistyped year | Match the dates; listed below the chart     |
+| Another change while the timeline is open, and phone width (375 px) | Updates live; page does not scroll sideways |
+
 ## Results: CSV export (28 December 2026)
 
 Files were downloaded in Edge from a production build on a local computer and read back with a separate program (Python). All checks passed. There is no automated test for the export.

@@ -43,6 +43,7 @@ const TASK_COLUMNS = {
   Subtasks: (task) => task.subtaskCount,
   Created: (task) => toLocalDay(task.createdAt),
   Completed: (task) => toLocalDay(task.completedAt),
+  'Depends on': (task) => task.dependsOn.map((other) => other.title).join('; '),
   Description: (task) => task.description,
 };
 

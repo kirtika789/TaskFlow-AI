@@ -30,6 +30,8 @@ const DESCRIPTIONS = {
   'task.updated': ({ title, fields }) => `updated “${title}” (${listFields(fields)})`,
   'task.moved': ({ title, from, to }) => `moved “${title}” from ${status(from)} to ${status(to)}`,
   'task.deleted': ({ title }) => `deleted “${title}”`,
+  'dependency.added': ({ title, dependsOn }) => `made “${title}” wait for “${dependsOn}”`,
+  'dependency.removed': ({ title, dependsOn }) => `stopped “${title}” waiting for “${dependsOn}”`,
   'comment.created': ({ title }) => `commented on “${title}”`,
   'ai.tasks_added': ({ count }) => `added ${plural(count, 'task')} from an AI plan`,
 };

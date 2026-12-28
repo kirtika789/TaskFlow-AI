@@ -3,6 +3,7 @@ import { conflict, forbidden, invalidField, notFound } from '../lib/errors.js';
 import { prisma } from '../lib/prisma.js';
 import { visibleProjects } from './access.js';
 import { recordActivity } from './activity.js';
+import { assertReady } from './dependencies.js';
 import { changeProject, publish } from './events.js';
 import { lockProject } from './projects.js';
 
@@ -12,6 +13,8 @@ const SMALLEST_GAP = 0.001;
 const ASSIGNEE_FIELDS = new Set(['status', 'description', 'estimatedHours']);
 
 const person = { select: { id: true, name: true, avatar: true } };
+const linkedTask = { select: { id: true, title: true, status: true } };
+const linkOrder = [{ createdAt: 'asc' }, { dependsOnId: 'asc' }];
 const boardOrder = [{ position: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }];
 const summaryInclude = {
   assignee: person,
@@ -19,11 +22,13 @@ const summaryInclude = {
   project: { select: { id: true, name: true } },
   subtasks: { select: { isCompleted: true } },
   _count: { select: { comments: true } },
+  dependsOn: { select: { dependsOn: linkedTask }, orderBy: linkOrder },
 };
 
-function toSummary({ subtasks, _count, ...task }) {
+function toSummary({ subtasks, _count, dependsOn, ...task }) {
   return {
     ...task,
+    dependsOn: dependsOn.map((link) => link.dependsOn),
     startDate: fromDate(task.startDate),
     dueDate: fromDate(task.dueDate),
     estimatedHours: task.estimatedHours === null ? null : Number(task.estimatedHours),
@@ -89,7 +94,17 @@ export async function getTask({ taskId, canManage, canContribute }) {
     select: { id: true, title: true, isCompleted: true },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   });
-  return { ...task, subtasks, permissions: { canManage, canContribute } };
+  const neededBy = await prisma.taskDependency.findMany({
+    where: { dependsOnId: taskId },
+    select: { task: linkedTask },
+    orderBy: [{ createdAt: 'asc' }, { taskId: 'asc' }],
+  });
+  return {
+    ...task,
+    subtasks,
+    neededBy: neededBy.map((link) => link.task),
+    permissions: { canManage, canContribute },
+  };
 }
 
 /**
@@ -235,6 +250,7 @@ export function updateTask(access, input) {
     const data = { ...input, startDate: toDate(input.startDate), dueDate: toDate(input.dueDate) };
     const { status } = input;
     if (status && status !== current.status) {
+      await assertReady(tx, current, status);
       data.position = await findPosition(tx, { projectId, status, taskId });
       Object.assign(data, completionFor(status, userId, current));
     }
@@ -260,6 +276,7 @@ export const moveTask = (access, { status, beforeId }) =>
   changeProject(access, about('task.moved'), async (tx, notify) => {
     const { userId, projectId, taskId } = access;
     const current = await lockTask(tx, access);
+    await assertReady(tx, current, status);
     const position = await findPosition(tx, { projectId, status, taskId, beforeId });
     await tx.task.update({
       where: { id: taskId },

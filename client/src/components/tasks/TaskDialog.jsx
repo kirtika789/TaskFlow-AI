@@ -11,6 +11,7 @@ import ConfirmDialog from '../ui/ConfirmDialog.jsx';
 import Modal from '../ui/Modal.jsx';
 import { LoadError, Loading } from '../ui/States.jsx';
 import Comments from './Comments.jsx';
+import Dependencies from './Dependencies.jsx';
 import Subtasks from './Subtasks.jsx';
 import TaskFields from './TaskFields.jsx';
 
@@ -66,15 +67,17 @@ function TaskForm({ task, teamId, members, onChange, onDelete }) {
   );
 }
 
-export default function TaskDialog({ taskId, teamId, members, onChange, onClose }) {
+export default function TaskDialog({ taskId, teamId, members, tasks, onChange, onOpen, onClose }) {
   const load = useCallback(() => fetchTask(taskId), [taskId]);
   const { loading, data: task, error, reload, refresh } = useAsync(load);
   const [deleting, setDeleting] = useState(false);
   useLiveEvent('connect', refresh);
-  // Changes to people have no task id, but may have unassigned this one.
+  const linked = task ? [...task.dependsOn, ...task.neededBy] : [];
+  const shown = new Set([taskId, ...linked.map((other) => other.id)]);
+  // Changes to people and dependencies have no task id, but may concern this one.
   useLiveEvent(
     'project:changed',
-    (event) => (!event.taskId || event.taskId === taskId) && refresh(),
+    (event) => (!event.taskId || shown.has(event.taskId)) && refresh(),
   );
   const changed = () => {
     reload();
@@ -96,6 +99,7 @@ export default function TaskDialog({ taskId, teamId, members, onChange, onClose 
               onDelete={() => setDeleting(true)}
             />
             <Subtasks task={task} onChange={changed} />
+            <Dependencies task={task} tasks={tasks} onChange={changed} onOpen={onOpen} />
             <Comments task={task} onChange={onChange} />
             <p className="border-t border-line pt-4 text-xs text-muted">
               Created {formatTime(task.createdAt)} · Updated {formatTime(task.updatedAt)}

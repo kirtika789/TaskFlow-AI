@@ -1,6 +1,6 @@
-import { CalendarClock, ChevronDown, ChevronsUp, ChevronUp, Equal } from 'lucide-react';
+import { CalendarClock, ChevronDown, ChevronsUp, ChevronUp, Equal, Hourglass } from 'lucide-react';
 import { formatDay } from '../../lib/format.js';
-import { isOverdue, PRIORITIES } from '../../lib/work.js';
+import { isOverdue, PRIORITIES, waitingFor } from '../../lib/work.js';
 
 const priorityIcons = { LOW: ChevronDown, MEDIUM: Equal, HIGH: ChevronUp, URGENT: ChevronsUp };
 
@@ -36,6 +36,22 @@ export function DueDate({ item }) {
     >
       <CalendarClock className="size-3.5" aria-hidden="true" />
       {overdue ? 'Overdue' : 'Due'} {formatDay(item.dueDate)}
+    </span>
+  );
+}
+
+/** Shown while a task depends on unfinished ones. */
+export function WaitingBadge({ task }) {
+  const titles = waitingFor(task).map((other) => other.title);
+  if (titles.length === 0) return null;
+  return (
+    <span
+      title={`Waiting for: ${titles.join(', ')}`}
+      className="inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap text-warning"
+    >
+      <Hourglass className="size-3.5" aria-hidden="true" />
+      Waiting
+      <span className="sr-only">for {titles.join(', ')}</span>
     </span>
   );
 }

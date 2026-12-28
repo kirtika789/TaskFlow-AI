@@ -63,6 +63,10 @@ Fields added to the original specification:
 
 Creating, editing and moving tasks takes a row lock on the project first. Simultaneous moves in one project run one after another, and other projects are unaffected. The browser moves the card immediately, then reloads the saved order, which also puts the card back if saving failed.
 
+## Task dependencies
+
+`TaskDependency` links two tasks of one project. Adding a link takes the project lock and searches the existing links, so even simultaneous requests cannot form a circle. `assertReady` runs under the same lock before a status changes. Deleting a task removes its links.
+
 ## AI task breakdown
 
 1. The backend sends the idea to Gemini with a JSON Schema and asks for a structured answer. The key stays on the server.
@@ -72,7 +76,7 @@ Creating, editing and moving tasks takes a row lock on the project first. Simult
 5. The user edits, approves or rejects each suggestion. Every suggestion starts undecided.
 6. Approved tasks are created in one transaction. A row lock and `addedKeys` prevent duplicates.
 
-Tasks have no phase or dependency fields yet, so both are written into the task description.
+Tasks approved together are linked as real dependencies. The phase, and dependencies on suggestions approved at another time, are written into the task description.
 
 ## Access rules
 

@@ -13,6 +13,7 @@ import NewTaskDialog from '../components/tasks/NewTaskDialog.jsx';
 import TaskDialog from '../components/tasks/TaskDialog.jsx';
 import TaskFilters from '../components/tasks/TaskFilters.jsx';
 import TaskList from '../components/tasks/TaskList.jsx';
+import Timeline from '../components/tasks/Timeline.jsx';
 import Alert from '../components/ui/Alert.jsx';
 import { DueDate, PriorityBadge, ProgressBar, StatusBadge } from '../components/ui/Badges.jsx';
 import Button from '../components/ui/Button.jsx';
@@ -27,6 +28,7 @@ import { matchesFilters, NO_FILTERS, PROJECT_STATUSES, sortTasks } from '../lib/
 const VIEWS = {
   board: 'Board',
   list: 'List',
+  timeline: 'Timeline',
   people: 'People',
   activity: 'Activity',
   settings: 'Settings',
@@ -71,7 +73,7 @@ function ProjectView({ projectId }) {
   const { canManage } = project.permissions;
   const views = Object.entries(VIEWS).filter(([key]) => key !== 'settings' || canManage);
   const view = views.some(([key]) => key === params.get('view')) ? params.get('view') : 'board';
-  const showsTasks = view === 'board' || view === 'list';
+  const showsTasks = ['board', 'list', 'timeline'].includes(view);
   const visible = tasks.filter((task) => matchesFilters(task, filters));
   const openTask = (id) => setParam('task', id);
 
@@ -194,6 +196,7 @@ function ProjectView({ projectId }) {
             {tasks.length === 0 ? 'No tasks yet.' : 'No tasks match these filters.'}
           </p>
         ))}
+      {view === 'timeline' && <Timeline tasks={visible} onOpen={openTask} />}
       {view === 'people' && <ProjectPeople project={project} members={members} onChange={reload} />}
       {view === 'activity' && <ProjectActivity projectId={projectId} />}
       {view === 'settings' && <ProjectSettings project={project} onChange={reload} />}
@@ -214,7 +217,9 @@ function ProjectView({ projectId }) {
           taskId={params.get('task')}
           teamId={project.team.id}
           members={members}
+          tasks={tasks}
           onChange={reload}
+          onOpen={openTask}
           onClose={() => setParam('task', '')}
         />
       )}

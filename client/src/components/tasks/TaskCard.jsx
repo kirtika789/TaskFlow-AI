@@ -2,7 +2,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, ListChecks, MessageSquare } from 'lucide-react';
 import Avatar from '../ui/Avatar.jsx';
-import { DueDate, PriorityBadge } from '../ui/Badges.jsx';
+import { DueDate, PriorityBadge, WaitingBadge } from '../ui/Badges.jsx';
 
 export function TaskCardView({ task, onOpen, handle, className = '' }) {
   return (
@@ -20,6 +20,7 @@ export function TaskCardView({ task, onOpen, handle, className = '' }) {
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
         <PriorityBadge priority={task.priority} />
         <DueDate item={task} />
+        <WaitingBadge task={task} />
       </div>
       <div className="mt-2 flex min-h-6 items-center empty:hidden gap-3 text-xs text-muted">
         {task.subtaskCount > 0 && (

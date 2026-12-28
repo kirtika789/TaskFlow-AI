@@ -78,6 +78,8 @@ export const myTasksQuerySchema = taskFilters.extend({
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
 });
 
+export const dependencySchema = z.object({ dependsOnId: z.uuid('Choose a task') });
+
 export const createSubtaskSchema = z.object({ title: requiredText('Subtask', 200) });
 export const updateSubtaskSchema = z
   .object({ title: requiredText('Subtask', 200), isCompleted: z.boolean() })
