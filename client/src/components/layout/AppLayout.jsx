@@ -8,6 +8,7 @@ import { navigation } from '../../navigation.js';
 import NotificationBell from '../notifications/NotificationBell.jsx';
 import Toast from '../notifications/Toast.jsx';
 import { Loading } from '../ui/States.jsx';
+import DemoBanner from './DemoBanner.jsx';
 import GlobalSearch from './GlobalSearch.jsx';
 import PageBoundary from './PageBoundary.jsx';
 import UserMenu from './UserMenu.jsx';
@@ -24,6 +25,7 @@ export default function AppLayout() {
 }
 
 function Layout() {
+  const { user } = useAuth();
   const { paused } = useLive();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
@@ -66,6 +68,7 @@ function Layout() {
             <UserMenu />
           </div>
         </header>
+        {user.isDemo && <DemoBanner />}
         <main id="main" tabIndex={-1} className="flex-1 px-4 py-6 outline-none sm:px-6 lg:p-8">
           <div className="mx-auto max-w-6xl">
             <PageBoundary key={pathname}>

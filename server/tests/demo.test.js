@@ -1,0 +1,94 @@
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { DEMO_DOMAIN } from '../src/lib/demo.js';
+import { prisma } from '../src/lib/prisma.js';
+import { deleteExpiredDemos } from '../src/services/demo.js';
+import { app, createSandbox, PASSWORD } from './helpers.js';
+
+const sandbox = createSandbox();
+const started = [];
+
+async function startDemo(input = {}) {
+  const agent = request.agent(app);
+  const { user } = (await agent.post('/api/auth/demo').send(input).expect(201)).body.data;
+  started.push(user.email.slice('guest-'.length));
+  return Object.assign(agent, { user });
+}
+const everyone = () => ({ OR: started.map((ending) => ({ email: { endsWith: ending } })) });
+const projectsOf = async (agent) =>
+  (await agent.get('/api/projects').expect(200)).body.data.projects;
+
+beforeAll(sandbox.setup);
+afterAll(async () => {
+  await prisma.team.deleteMany({ where: { owner: everyone() } });
+  await prisma.user.deleteMany({ where: everyone() });
+  await sandbox.cleanup();
+});
+
+describe('demo', () => {
+  it('signs a visitor in to sample data that fills every page', async () => {
+    const guest = await startDemo({ timeZone: 'Europe/London' });
+    expect(guest.user).toMatchObject({ name: 'Guest', isDemo: true, timeZone: 'Europe/London' });
+    const projects = await projectsOf(guest);
+    expect(projects.map(({ name }) => name).sort()).toEqual([
+      'Customer survey',
+      'Online store launch',
+    ]);
+    const { analytics } = (await guest.get('/api/analytics/overview').expect(200)).body.data;
+    expect(analytics.totals).toMatchObject({ projects: 2, tasks: 19, completed: 8, overdue: 1 });
+    expect(analytics.weeks.filter((week) => week.completed > 0).length).toBeGreaterThan(3);
+    const notifications = (await guest.get('/api/notifications').expect(200)).body.data;
+    expect(JSON.stringify(notifications)).toContain('Ben Carter commented on');
+  });
+
+  it('gives every visitor a separate copy', async () => {
+    const [first, second] = await Promise.all([startDemo(), startDemo({ timeZone: 'Mars/Base' })]);
+    const [project] = await projectsOf(first);
+    await second.get(`/api/projects/${project.id}`).expect(404);
+    await first.delete(`/api/projects/${project.id}`).expect(204);
+    expect(await projectsOf(second)).toHaveLength(2);
+  });
+
+  it('cannot use shared file storage', async () => {
+    const guest = await startDemo();
+    const { tasks } = (await guest.get('/api/tasks').expect(200)).body.data;
+    await guest
+      .post(`/api/tasks/${tasks[0].id}/attachments`)
+      .query({ name: 'a.txt' })
+      .type('application/octet-stream')
+      .send(Buffer.from('a'))
+      .expect(403);
+  });
+
+  it('has no password, and its address cannot be registered', async () => {
+    const { user } = await startDemo();
+    const login = { email: user.email, password: '!' };
+    await request(app).post('/api/auth/login').send(login).expect(401);
+    await request(app)
+      .post('/api/auth/register')
+      .send({ name: 'X', email: `x${DEMO_DOMAIN}`, password: PASSWORD })
+      .expect(400);
+  });
+
+  it('is deleted after a day, and nothing else is', async () => {
+    const old = await startDemo();
+    const fresh = await startDemo();
+    const real = await sandbox.signUp('real');
+    expect(real.user.isDemo).toBe(false);
+    const { team } = (await real.post('/api/teams').send({ name: 'Mine' })).body.data;
+    const [{ id: oldProject }] = await projectsOf(old);
+    const longAgo = new Date(Date.now() - 25 * 60 * 60_000);
+    await prisma.user.updateMany({
+      where: {
+        OR: [{ id: real.user.id }, { email: { endsWith: old.user.email.slice('guest-'.length) } }],
+      },
+      data: { createdAt: longAgo },
+    });
+
+    expect(await deleteExpiredDemos()).toBe(4);
+    await old.get('/api/auth/me').expect(401);
+    expect(await prisma.project.count({ where: { id: oldProject } })).toBe(0);
+    expect(await projectsOf(fresh)).toHaveLength(2);
+    await real.get(`/api/teams/${team.id}`).expect(200);
+  });
+});

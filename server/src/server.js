@@ -5,6 +5,7 @@ import { logger } from './lib/logger.js';
 import { isDatabaseReady, prisma } from './lib/prisma.js';
 import { connectRedis, redis } from './lib/redis.js';
 import { startRealtime, stopRealtime } from './realtime.js';
+import { startDemoCleanup } from './services/demo.js';
 import { startReminders } from './services/reminders.js';
 
 await connectRedis();
@@ -14,6 +15,7 @@ else logger.error('PostgreSQL is unreachable. Check DATABASE_URL in server/.env'
 const server = createServer(createApp());
 startRealtime(server);
 let stopReminders = () => {};
+let stopDemoCleanup = () => {};
 
 server.on('error', (error) => {
   logger.error(
@@ -26,6 +28,7 @@ server.on('error', (error) => {
 server.listen(env.PORT, () => {
   logger.info(`API listening on http://localhost:${env.PORT}`);
   stopReminders = startReminders();
+  stopDemoCleanup = startDemoCleanup();
 });
 
 let stopping = false;
@@ -35,6 +38,7 @@ async function shutdown(signal) {
   logger.info(`${signal} received, shutting down`);
   setTimeout(() => process.exit(1), 10_000).unref();
   stopReminders();
+  stopDemoCleanup();
   await stopRealtime();
   redis?.disconnect();
   await prisma.$disconnect();

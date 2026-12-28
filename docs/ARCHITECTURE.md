@@ -67,6 +67,10 @@ Creating, editing and moving tasks takes a row lock on the project first. Simult
 
 Files are stored in PostgreSQL, so no other service is needed. `AttachmentContent` holds the bytes apart from `Attachment`, so task lists never load them. Size limits are checked under the project lock. The total limit keeps files from filling the free database; simultaneous uploads in different projects can pass it by a few megabytes. HTML and SVG are refused because they can run scripts.
 
+## Demo
+
+`POST /api/auth/demo` creates a guest, three team mates and sample projects in one transaction (`server/src/services/demo.js`). Every visitor gets a separate copy, so nobody can spoil it for others. Demo accounts are recognised by their address under `demo.taskflow.invalid`, which cannot be registered, so no database change was needed. They are deleted after 24 hours, checked at startup and every hour. At most 100 exist at a time. They cannot add files, and may use the AI 3 times an hour, because both limits are shared with real users.
+
 ## Calendar link
 
 Calendar apps cannot sign in, so the address contains a random secret. Only its hash is stored (`User.calendarTokenHash`), as for invitations. Each request checks what the person can open at that moment. Google often updates only once or twice a day, and the first request after Render has slept may fail; calendar apps try again later.

@@ -3,6 +3,7 @@ import { Router } from 'express';
 import { ipKeyGenerator } from 'express-rate-limit';
 import { z } from 'zod';
 import { env } from '../config/env.js';
+import { DEMO_DOMAIN, isDemo } from '../lib/demo.js';
 import { conflict, invalidField, unauthorized } from '../lib/errors.js';
 import { hashPassword, newPasswordSchema, verifyPassword } from '../lib/passwords.js';
 import { prisma } from '../lib/prisma.js';
@@ -12,6 +13,7 @@ import { emailSchema, parseBody, requiredText } from '../lib/validate.js';
 import { requireAuth } from '../middleware/auth.js';
 import { createLimiter } from '../middleware/rateLimit.js';
 import { disconnectUser } from '../realtime.js';
+import { createDemo } from '../services/demo.js';
 
 const FIFTEEN_MINUTES = 15 * 60_000;
 export const AVATAR_COLORS = ['teal', 'sky', 'violet', 'rose', 'amber', 'slate'];
@@ -22,7 +24,8 @@ const timeZone = z.string().max(64).refine(isTimeZone, 'Choose a time zone from 
 
 const registerSchema = z.object({
   name: requiredText('Name', 100),
-  email: emailSchema,
+  // Demo accounts are deleted after a day, so nobody may sign up with their address.
+  email: emailSchema.refine((email) => !email.endsWith(DEMO_DOMAIN), 'Use another address'),
   password: newPasswordSchema,
   // Sent by the browser. An unknown name must not stop anyone from signing up.
   timeZone: timeZone.optional().catch(undefined),
@@ -34,6 +37,15 @@ const profileSchema = z
   .refine((value) => Object.keys(value).length > 0, 'Nothing to update');
 const passwordSchema = z.object({ currentPassword, newPassword: newPasswordSchema });
 
+const demoSchema = z.object({
+  timeZone: timeZone.default(env.APP_TIMEZONE).catch(env.APP_TIMEZONE),
+});
+
+const demoLimiter = createLimiter({
+  name: 'demo',
+  windowMs: 60 * 60_000,
+  limit: env.NODE_ENV === 'test' ? 10_000 : 10,
+});
 const accountLimiter = createLimiter({
   name: 'account',
   windowMs: FIFTEEN_MINUTES,
@@ -74,6 +86,7 @@ const toProfile = ({ id, name, email, avatar, timeZone, createdAt }) => ({
   avatar,
   timeZone: timeZone ?? env.APP_TIMEZONE,
   createdAt,
+  isDemo: isDemo({ email }),
 });
 
 export const authRouter = Router();
@@ -100,6 +113,12 @@ authRouter.post('/login', accountLimiter, guessLimiter, async (req, res) => {
   }
   startSession(res, user);
   res.json({ data: { user: toProfile(user) } });
+});
+
+authRouter.post('/demo', demoLimiter, async (req, res) => {
+  const user = await createDemo(parseBody(demoSchema, req).timeZone);
+  startSession(res, user);
+  res.status(201).json({ data: { user: toProfile(user) } });
 });
 
 authRouter.get('/socket-token', requireAuth, (req, res) => {

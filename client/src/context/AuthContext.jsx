@@ -35,6 +35,7 @@ export default function AuthProvider({ children }) {
       register: async (input) => {
         setUser(await authApi.register({ ...input, timeZone: browserTimeZone() }));
       },
+      startDemo: async () => setUser(await authApi.startDemo({ timeZone: browserTimeZone() })),
       logout: async () => {
         await authApi.logout();
         setState({ status: 'anonymous', user: null, signedOut: true });

@@ -1,5 +1,6 @@
 import { rateLimit } from 'express-rate-limit';
 import { RedisStore } from 'rate-limit-redis';
+import { isDemo } from '../lib/demo.js';
 import { redis } from '../lib/redis.js';
 
 const RETRY_REDIS_AFTER_MS = 30_000;
@@ -61,6 +62,6 @@ export function createLimiter({ name, windowMs, limit, ...options }) {
 export const aiLimiter = createLimiter({
   name: 'ai',
   windowMs: 60 * 60_000,
-  limit: 20,
+  limit: (req) => (isDemo(req.user) ? 3 : 20),
   keyGenerator: (req) => req.user.id,
 });

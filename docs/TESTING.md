@@ -16,6 +16,10 @@ $env:DATABASE_URL = "<your TEST_DATABASE_URL>"; npm run db:deploy; Remove-Item E
 
 Start Redis first: the cache tests need it, and the shared rate-limit test is skipped without it.
 
+## Results: demo (28 December 2026)
+
+229 of 229 automated tests passed, 5 of them new: sample data, separate copies, no file uploads, no password, and deletion after a day without touching other accounts. The browser checks passed in Edge on a production build on a local computer.
+
 ## Results: board columns (28 December 2026)
 
 224 of 224 automated tests passed, 13 of them new: renaming, reordering, removing, permissions, and moving tasks between columns of one status. The browser checks passed in Edge on a production build on a local computer: editing, dragging with the mouse and the keyboard, live changes, and a phone size. The earlier checks of the standard board passed again. One problem was found and fixed: the board scrolled away when a card was dragged to the last visible column.

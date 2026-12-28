@@ -1,5 +1,6 @@
 import express, { Router } from 'express';
 import { env } from '../config/env.js';
+import { isDemo } from '../lib/demo.js';
 import { AppError, forbidden } from '../lib/errors.js';
 import { contentDisposition } from '../lib/files.js';
 import { parseBody, parseId } from '../lib/validate.js';
@@ -34,6 +35,13 @@ tasksRouter.use(
   },
   task,
 );
+
+/** Storage for files is shared by everyone, so visitors without an account cannot use it up. */
+function refuseDemo(req, _res, next) {
+  if (isDemo(req.user))
+    throw forbidden('Files cannot be added in the demo. Create an account to try it.');
+  next();
+}
 
 function requireContribute(req, _res, next) {
   if (!req.access.canContribute) throw forbidden('You can only update tasks assigned to you');
@@ -96,11 +104,18 @@ function parseFile(req, res, next) {
   );
 }
 
-task.post('/attachments', requireContribute, uploadLimiter, parseFile, async (req, res) => {
-  const { name } = schemas.uploadQuerySchema.parse(req.query);
-  const attachment = await attachments.addAttachment(req.access, { name, content: req.body });
-  res.status(201).json({ data: { attachment } });
-});
+task.post(
+  '/attachments',
+  requireContribute,
+  refuseDemo,
+  uploadLimiter,
+  parseFile,
+  async (req, res) => {
+    const { name } = schemas.uploadQuerySchema.parse(req.query);
+    const attachment = await attachments.addAttachment(req.access, { name, content: req.body });
+    res.status(201).json({ data: { attachment } });
+  },
+);
 
 const fileId = (req) => parseId(req.params.id, 'File not found');
 
