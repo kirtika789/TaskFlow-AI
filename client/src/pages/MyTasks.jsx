@@ -1,7 +1,7 @@
 import { ListChecks } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { fetchAllMyTasks, fetchMyTasks } from '../api/tasks.js';
+import { fetchAllPages, fetchMyTasks } from '../api/tasks.js';
 import ExportTasks from '../components/tasks/ExportTasks.jsx';
 import TaskFilters from '../components/tasks/TaskFilters.jsx';
 import TaskList from '../components/tasks/TaskList.jsx';
@@ -75,7 +75,7 @@ export default function MyTasks() {
         </label>
         <ExportTasks
           name="My tasks"
-          getTasks={() => fetchAllMyTasks(search)}
+          getTasks={() => fetchAllPages(fetchMyTasks, search)}
           disabled={!data?.total}
         />
       </TaskFilters>

@@ -10,6 +10,7 @@ export const deleteTeam = (id) => api.delete(`/teams/${id}`);
 export const transferTeam = (id, userId) => api.post(`/teams/${id}/transfer`, { userId });
 
 export const fetchMembers = (id) => api.get(`/teams/${id}/members`).then(pick('members'));
+export const fetchWorkload = (id) => api.get(`/teams/${id}/workload`).then(pick('workload'));
 export const changeRole = (id, userId, role) =>
   api.patch(`/teams/${id}/members/${userId}`, { role });
 export const removeMember = (id, userId) => api.delete(`/teams/${id}/members/${userId}`);

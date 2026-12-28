@@ -16,6 +16,10 @@ $env:DATABASE_URL = "<your TEST_DATABASE_URL>"; npm run db:deploy; Remove-Item E
 
 Start Redis first: the cache tests need it, and the shared rate-limit test is skipped without it.
 
+## Results: search and workload (28 December 2026)
+
+200 of 200 automated tests passed, 7 of them new: access to other people's projects, comments and file names, combined filters, paging, and hours per person. All 14 browser checks passed in Edge on a production build on a local computer, on a desktop and a phone size, in both themes.
+
 ## Results: files and time zones (28 December 2026)
 
 193 of 193 automated tests passed, 17 of them new: accepted and refused types, size limits, simultaneous uploads, permissions, deletion, and reminders in different time zones. The browser checks passed in Edge on a production build on a local computer: several files at once, clear reasons for refused files, opening an image, an unchanged download, deleting, and choosing a time zone.

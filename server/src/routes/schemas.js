@@ -68,14 +68,22 @@ const taskFilters = z.object({
   sort: z.enum(['position', 'dueDate', 'createdAt']).default('position'),
   order: z.enum(['asc', 'desc']).default('asc'),
 });
-export const projectTasksQuerySchema = taskFilters.extend({
-  assigneeId: z.union([z.uuid(), z.literal('unassigned')]).optional(),
-});
-export const myTasksQuerySchema = taskFilters.extend({
+const assigneeId = z.union([z.uuid(), z.literal('unassigned')]).optional();
+export const projectTasksQuerySchema = taskFilters.extend({ assigneeId });
+const pagedTaskFilters = taskFilters.extend({
   sort: z.enum(['dueDate', 'createdAt']).default('dueDate'),
   open: z.stringbool().default(false),
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(25),
+});
+export const myTasksQuerySchema = pagedTaskFilters;
+export const searchTasksQuerySchema = pagedTaskFilters.extend({
+  assigneeId,
+  teamId: z.uuid('Choose a team').optional(),
+  projectId: z.uuid('Choose a project').optional(),
+  dueFrom: z.iso.date('Enter a valid date').optional(),
+  dueTo: z.iso.date('Enter a valid date').optional(),
+  noDueDate: z.stringbool().default(false),
 });
 
 export const dependencySchema = z.object({ dependsOnId: z.uuid('Choose a task') });

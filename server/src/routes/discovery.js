@@ -2,7 +2,9 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requiredText } from '../lib/validate.js';
 import { requireAuth } from '../middleware/auth.js';
-import { getCalendar, search } from '../services/discovery.js';
+import { getCalendar, listSearchOptions, search } from '../services/discovery.js';
+import { searchTasks } from '../services/tasks.js';
+import { searchTasksQuerySchema } from './schemas.js';
 
 const MAX_DAYS = 62;
 const day = z.iso.date('Enter a valid date');
@@ -24,4 +26,12 @@ calendarRouter.get('/', requireAuth, async (req, res) => {
 export const searchRouter = Router();
 searchRouter.get('/', requireAuth, async (req, res) => {
   res.json({ data: await search(req.user.id, searchSchema.parse(req.query).q) });
+});
+
+searchRouter.get('/tasks', requireAuth, async (req, res) => {
+  res.json({ data: await searchTasks(req.user.id, searchTasksQuerySchema.parse(req.query)) });
+});
+
+searchRouter.get('/options', requireAuth, async (req, res) => {
+  res.json({ data: await listSearchOptions(req.user.id) });
 });

@@ -7,10 +7,10 @@ export const fetchProjectTasks = (projectId) =>
 export const fetchMyTasks = (params) =>
   api.get('/tasks', { params }).then((response) => response.data.data);
 /** Every page of the same search, for exports. */
-export async function fetchAllMyTasks(params) {
+export async function fetchAllPages(fetchPage, params) {
   const tasks = [];
   for (let page = 1; ; page += 1) {
-    const result = await fetchMyTasks({ ...params, page, pageSize: 100 });
+    const result = await fetchPage({ ...params, page, pageSize: 100 });
     tasks.push(...result.tasks);
     if (result.tasks.length === 0 || page * 100 >= result.total) return tasks;
   }

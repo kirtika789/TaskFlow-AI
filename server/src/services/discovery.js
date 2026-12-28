@@ -68,3 +68,34 @@ export async function search(userId, q) {
   ]);
   return { projects, tasks: [...open, ...done].slice(0, RESULTS) };
 }
+
+/** What a person can choose from when searching: their teams, projects and team mates. */
+export async function listSearchOptions(userId) {
+  const mine = { members: { some: { userId } } };
+  const byName = [{ name: 'asc' }, { id: 'asc' }];
+  const [teams, projects, people] = await Promise.all([
+    prisma.team.findMany({ where: mine, select: { id: true, name: true }, orderBy: byName }),
+    prisma.project.findMany({
+      where: visibleProjects(userId),
+      select: { id: true, name: true, teamId: true },
+      orderBy: byName,
+    }),
+    prisma.user.findMany({
+      where: { teamMemberships: { some: { team: mine } } },
+      select: {
+        id: true,
+        name: true,
+        teamMemberships: { where: { team: mine }, select: { teamId: true } },
+      },
+      orderBy: byName,
+    }),
+  ]);
+  return {
+    teams,
+    projects: projects.map(({ teamId, ...project }) => ({ ...project, teamIds: [teamId] })),
+    people: people.map(({ teamMemberships, ...person }) => ({
+      ...person,
+      teamIds: teamMemberships.map(({ teamId }) => teamId),
+    })),
+  };
+}

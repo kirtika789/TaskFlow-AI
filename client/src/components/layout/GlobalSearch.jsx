@@ -1,6 +1,6 @@
 import { FolderKanban, ListChecks, Search } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { search } from '../../api/insights.js';
 import { useAsync } from '../../hooks/useAsync.js';
 import { useDebounced } from '../../hooks/useDebounced.js';
@@ -111,6 +111,13 @@ function SearchDialog({ onClose }) {
         {typed.length < MIN_LENGTH && 'Type at least 2 characters.'}
         {ready && options.length === 0 && `Nothing matches “${typed}”.`}
       </p>
+      <Link
+        to={typed ? `/search?${new URLSearchParams({ q: typed })}` : '/search'}
+        onClick={onClose}
+        className="mt-3 inline-flex min-h-9 items-center px-3 text-sm font-medium text-brand hover:underline"
+      >
+        Search with filters, comments and files
+      </Link>
     </Modal>
   );
 }

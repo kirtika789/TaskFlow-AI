@@ -5,10 +5,19 @@ import OptionList from '../ui/OptionList.jsx';
 
 const selectClass = 'h-10 rounded-lg border border-line bg-surface px-3 text-sm';
 
-/** Leave out `members` to hide the assignee filter. */
-export default function TaskFilters({ filters, onChange, members, children }) {
+/**
+ * Leave out `members` to hide the assignee filter. Pages with more filters of their own say
+ * whether any is set, and clear them all.
+ */
+export default function TaskFilters({
+  filters,
+  onChange,
+  members,
+  isFiltered = Object.keys(NO_FILTERS).some((name) => filters[name]),
+  onClear = () => onChange({ ...filters, ...NO_FILTERS }),
+  children,
+}) {
   const update = (name) => (event) => onChange({ ...filters, [name]: event.target.value });
-  const active = Object.keys(NO_FILTERS).some((name) => filters[name]);
 
   return (
     <div role="search" className="mb-4 flex flex-wrap items-center gap-2">
@@ -61,8 +70,8 @@ export default function TaskFilters({ filters, onChange, members, children }) {
         </select>
       )}
       {children}
-      {active && (
-        <Button variant="ghost" onClick={() => onChange({ ...filters, ...NO_FILTERS })}>
+      {isFiltered && (
+        <Button variant="ghost" onClick={onClear}>
           Clear
         </Button>
       )}

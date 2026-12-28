@@ -5,6 +5,7 @@ import { fetchMembers, fetchTeam } from '../api/teams.js';
 import InvitationsCard from '../components/teams/InvitationsCard.jsx';
 import MembersCard from '../components/teams/MembersCard.jsx';
 import TeamSettingsCard, { LeaveTeamButton } from '../components/teams/TeamSettingsCard.jsx';
+import WorkloadCard from '../components/teams/WorkloadCard.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
 import RoleBadge from '../components/ui/RoleBadge.jsx';
 import { LoadError, Loading } from '../components/ui/States.jsx';
@@ -42,6 +43,7 @@ function TeamView({ teamId }) {
       <div className={`grid items-start gap-6 ${manages ? 'xl:grid-cols-[1fr_22rem]' : ''}`}>
         <div className="min-w-0 space-y-6">
           <MembersCard team={team} members={members} currentUserId={user.id} onChange={reload} />
+          <WorkloadCard teamId={teamId} />
           {isOwner && <TeamSettingsCard team={team} members={members} onChange={reload} />}
         </div>
         {manages && <InvitationsCard team={team} />}

@@ -53,7 +53,7 @@ function Layout() {
             <Menu className="size-5" aria-hidden="true" />
           </button>
           <p className="truncate text-sm font-medium text-muted">
-            {current?.label ?? 'TaskFlow AI'}
+            {current?.label ?? (pathname === '/search' ? 'Search' : 'TaskFlow AI')}
           </p>
           <div className="ml-auto flex shrink-0 items-center gap-2">
             {paused && (

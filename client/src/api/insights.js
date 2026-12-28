@@ -10,3 +10,5 @@ export const fetchAnalytics = ({ teamId, projectId } = {}) =>
   ).then((response) => data(response).analytics);
 export const fetchCalendar = (params) => api.get('/calendar', { params }).then(data);
 export const search = (q) => api.get('/search', { params: { q } }).then(data);
+export const searchTasks = (params) => api.get('/search/tasks', { params }).then(data);
+export const fetchSearchOptions = () => api.get('/search/options').then(data);

@@ -25,10 +25,12 @@ export const PRIORITIES = {
 
 export const NO_FILTERS = { q: '', status: '', priority: '', assigneeId: '' };
 
+export const textMatches = ({ title, description }, q) =>
+  `${title}\n${description ?? ''}`.toLowerCase().includes(q.trim().toLowerCase());
+
 export function matchesFilters(task, { q, status, priority, assigneeId }) {
-  const text = q.trim().toLowerCase();
   return (
-    (!text || `${task.title}\n${task.description ?? ''}`.toLowerCase().includes(text)) &&
+    textMatches(task, q) &&
     (!status || task.status === status) &&
     (!priority || task.priority === priority) &&
     (!assigneeId || (task.assigneeId ?? 'unassigned') === assigneeId)

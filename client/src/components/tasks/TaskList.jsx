@@ -3,8 +3,14 @@ import Avatar from '../ui/Avatar.jsx';
 import { DueDate, PriorityBadge, StatusBadge, WaitingBadge } from '../ui/Badges.jsx';
 import Card from '../ui/Card.jsx';
 
-/** `renderTitle` supplies the link or button that opens a task. */
-export default function TaskList({ tasks, renderTitle, showProject = false }) {
+/** `renderTitle` supplies the link or button that opens a task, `renderNote` an extra line. */
+export default function TaskList({
+  tasks,
+  renderTitle,
+  renderNote,
+  showProject = false,
+  showAssignee = !showProject,
+}) {
   return (
     <Card as="ul" className="divide-y divide-line overflow-hidden">
       {tasks.map((task) => (
@@ -15,12 +21,13 @@ export default function TaskList({ tasks, renderTitle, showProject = false }) {
           <div className="min-w-0 flex-1 basis-60">
             <p className="text-sm font-medium break-words">{renderTitle(task)}</p>
             {showProject && <p className="text-sm text-muted">{task.project.name}</p>}
+            {renderNote?.(task) && <p className="text-xs text-muted">{renderNote(task)}</p>}
           </div>
           <WaitingBadge task={task} />
           <DueDate item={task} />
           <PriorityBadge priority={task.priority} />
           <StatusBadge status={TASK_STATUSES[task.status]} />
-          {!showProject &&
+          {showAssignee &&
             (task.assignee ? (
               <span title={task.assignee.name}>
                 <span className="sr-only">Assigned to {task.assignee.name}</span>

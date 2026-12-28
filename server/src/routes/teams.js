@@ -5,6 +5,7 @@ import { emailSchema, optionalText, parseBody, parseId, requiredText } from '../
 import { loadMembership, requireAuth, requireCapability } from '../middleware/auth.js';
 import * as invitations from '../services/invitations.js';
 import * as teams from '../services/teams.js';
+import { getWorkload } from '../services/workload.js';
 
 const teamSchema = z.object({
   name: requiredText('Team name', 100),
@@ -51,6 +52,10 @@ team.post('/transfer', requireCapability('team:transfer'), async (req, res) => {
 
 team.get('/members', async (req, res) => {
   res.json({ data: { members: await teams.listMembers(req.membership.teamId) } });
+});
+
+team.get('/workload', async (req, res) => {
+  res.json({ data: { workload: await getWorkload(req.membership.teamId, req.user) } });
 });
 
 team.patch('/members/:userId', requireCapability('members:manage'), async (req, res) => {

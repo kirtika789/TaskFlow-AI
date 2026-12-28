@@ -69,17 +69,11 @@ export async function listProjectTasks(projectId, filters) {
   return tasks.map(toSummary);
 }
 
-export async function listMyTasks(userId, { page, pageSize, open, ...filters }) {
-  const { where, orderBy } = buildQuery(filters);
-  const scope = {
-    AND: [where, open ? { status: { not: 'DONE' } } : {}],
-    assigneeId: userId,
-    project: visibleProjects(userId),
-  };
+async function findPage(where, orderBy, { page, pageSize }) {
   const [total, tasks] = await prisma.$transaction([
-    prisma.task.count({ where: scope }),
+    prisma.task.count({ where }),
     prisma.task.findMany({
-      where: scope,
+      where,
       include: summaryInclude,
       orderBy,
       skip: (page - 1) * pageSize,
@@ -87,6 +81,41 @@ export async function listMyTasks(userId, { page, pageSize, open, ...filters }) 
     }),
   ]);
   return { tasks: tasks.map(toSummary), page, pageSize, total };
+}
+
+const unfinished = { status: { not: 'DONE' } };
+
+export function listMyTasks(userId, { page, pageSize, open, ...filters }) {
+  const { where, orderBy } = buildQuery(filters);
+  const scope = {
+    AND: [where, open ? unfinished : {}],
+    assigneeId: userId,
+    project: visibleProjects(userId),
+  };
+  return findPage(scope, orderBy, { page, pageSize });
+}
+
+/** Every task the person can open. The text is also looked for in comments and file names. */
+export function searchTasks(userId, { page, pageSize, open, q, ...filters }) {
+  const { teamId, projectId, dueFrom, dueTo, noDueDate, ...rest } = filters;
+  const { where, orderBy } = buildQuery(rest);
+  const matches = { contains: q, mode: 'insensitive' };
+  const conditions = [where];
+  if (open) conditions.push(unfinished);
+  if (noDueDate) conditions.push({ dueDate: null });
+  if (dueFrom || dueTo) conditions.push({ dueDate: { gte: toDate(dueFrom), lte: toDate(dueTo) } });
+  if (q) {
+    conditions.push({
+      OR: [
+        { title: matches },
+        { description: matches },
+        { comments: { some: { content: matches } } },
+        { attachments: { some: { name: matches } } },
+      ],
+    });
+  }
+  const scope = { AND: conditions, project: { ...visibleProjects(userId), teamId, id: projectId } };
+  return findPage(scope, orderBy, { page, pageSize });
 }
 
 export async function getTask({ taskId, canManage, canContribute }) {

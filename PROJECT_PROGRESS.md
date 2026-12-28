@@ -28,6 +28,8 @@ Read this first in every session, then check `git status` and open only the file
 - **Analytics:** totals, weekly trend, status, priority, people and project progress; filter by team or project
 - **Password fields:** `PasswordField` has a show and hide button; use it for every password
 - **Themes:** Light and Dark Emerald, saved per browser (`client/src/lib/theme.js`)
+- **Search page:** `/search`, filters kept in the address (`client/src/pages/Search.jsx`, `searchTasks` in `server/src/services/tasks.js`)
+- **Workload:** hours due per person on the team page (`server/src/services/workload.js`)
 - **Files:** up to 2 MB each on tasks, stored in PostgreSQL (`server/src/services/attachments.js`, `client/src/components/tasks/Attachments.jsx`)
 - **Time zones:** each person's own zone decides their reminders. Taken from the browser at registration, changed in Settings
 - **Dependencies:** a task cannot start or finish until the tasks it depends on are done (`server/src/services/dependencies.js`). Circles are refused. AI tasks approved together are linked
@@ -37,7 +39,7 @@ Read this first in every session, then check `git status` and open only the file
 - **Deployment files:** `render.yaml`, `vercel.json`, `/api/health/live`, `TRUST_PROXY_HOPS`
 - **API:** all endpoints are listed in `docs/API_DOCUMENTATION.md`
 - **Frontend:** responsive layout, sign-in and sign-up, dashboard, projects, board and list views, task details, My Tasks, teams, invitations, settings
-- **Tests:** 193 automated, in `server/tests/`. They replace `fetch`, so they never use the Gemini quota
+- **Tests:** 200 automated, in `server/tests/`. They replace `fetch`, so they never use the Gemini quota
 
 - **Dependencies added:** bcrypt, jsonwebtoken (phase 2); @dnd-kit/core, @dnd-kit/sortable, @dnd-kit/utilities (phase 3); socket.io, @socket.io/redis-adapter, socket.io-client (phase 5); recharts (phase 6)
 
@@ -55,13 +57,11 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 
 ## D. Next tasks
 
-Version 2. The live overview pages, CSV export, dependencies, the Gantt timeline, files and time zones are done. The user approved additive database changes and pushing each feature once its tests pass.
+Version 2. The live overview pages, CSV export, dependencies, the Gantt timeline, files, time zones, workload and advanced search are done. The user approved additive database changes and pushing each feature once its tests pass.
 
-1. Team workload view
-2. Advanced search
-3. Calendar link for Google Calendar and others (private address that can be replaced)
-4. AI weekly report
-5. Custom board columns
+1. Calendar link for Google Calendar and others (private address that can be replaced)
+2. AI weekly report
+3. Custom board columns
 
 Not wanted by the user, do not propose again: password reset, email verification and invitations by email.
 
@@ -114,7 +114,7 @@ Not wanted by the user, do not propose again: password reset, email verification
 - **Branch:** `main`. Run `git log -1` for the latest commit
 - **Commit identity:** Kirtika
 - **Remote:** `origin`, https://github.com/kirtika789/TaskFlow-AI (private)
-- **Last push:** files and time zones. Run `git status -sb` to see unpushed commits
+- **Last push:** run `git log origin/main -1`. Run `git status -sb` to see unpushed commits
 
 ## H. Deployment
 

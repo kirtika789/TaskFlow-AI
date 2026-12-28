@@ -68,20 +68,21 @@ The session is a JWT in the httpOnly cookie `taskflow_session`, valid for 7 days
 
 A session is required. People outside the team get 404.
 
-| Endpoint                                    | Allowed                   | Body                        |
-| ------------------------------------------- | ------------------------- | --------------------------- |
-| `POST /api/teams`                           | Anyone signed in          | `name`, `description`       |
-| `GET /api/teams`                            | Own teams                 |                             |
-| `GET /api/teams/:teamId`                    | Members                   |                             |
-| `PATCH /api/teams/:teamId`                  | Owner                     | `name`, `description` (any) |
-| `DELETE /api/teams/:teamId`                 | Owner                     |                             |
-| `POST /api/teams/:teamId/transfer`          | Owner                     | `userId`                    |
-| `GET /api/teams/:teamId/members`            | Members                   |                             |
-| `PATCH /api/teams/:teamId/members/:userId`  | Owner, admin              | `role`                      |
-| `DELETE /api/teams/:teamId/members/:userId` | Owner, admin, or yourself |                             |
-| `GET /api/teams/:teamId/invitations`        | Owner, admin              |                             |
-| `POST /api/teams/:teamId/invitations`       | Owner, admin              | `email`, `role`             |
-| `DELETE /api/teams/:teamId/invitations/:id` | Owner, admin              |                             |
+| Endpoint                                    | Allowed                   | Body                                                                   |
+| ------------------------------------------- | ------------------------- | ---------------------------------------------------------------------- |
+| `POST /api/teams`                           | Anyone signed in          | `name`, `description`                                                  |
+| `GET /api/teams`                            | Own teams                 |                                                                        |
+| `GET /api/teams/:teamId`                    | Members                   |                                                                        |
+| `PATCH /api/teams/:teamId`                  | Owner                     | `name`, `description` (any)                                            |
+| `DELETE /api/teams/:teamId`                 | Owner                     |                                                                        |
+| `POST /api/teams/:teamId/transfer`          | Owner                     | `userId`                                                               |
+| `GET /api/teams/:teamId/members`            | Members                   |                                                                        |
+| `GET /api/teams/:teamId/workload`           | Members                   | Unfinished tasks and hours per person, in projects the caller can open |
+| `PATCH /api/teams/:teamId/members/:userId`  | Owner, admin              | `role`                                                                 |
+| `DELETE /api/teams/:teamId/members/:userId` | Owner, admin, or yourself |                                                                        |
+| `GET /api/teams/:teamId/invitations`        | Owner, admin              |                                                                        |
+| `POST /api/teams/:teamId/invitations`       | Owner, admin              | `email`, `role`                                                        |
+| `DELETE /api/teams/:teamId/invitations/:id` | Owner, admin              |                                                                        |
 
 People can only manage, assign and invite to roles below their own. The owner must transfer ownership before leaving.
 
@@ -231,11 +232,13 @@ Send the socket's id as `X-Socket-Id` with API requests to avoid being told abou
 
 All cover only projects the person can open.
 
-| Endpoint                                 | Query                                      | Result                                   |
-| ---------------------------------------- | ------------------------------------------ | ---------------------------------------- |
-| `GET /api/analytics/overview`            | `teamId` (optional)                        | `{ analytics }`                          |
-| `GET /api/analytics/projects/:projectId` |                                            | `{ analytics }`                          |
-| `GET /api/calendar`                      | `from`, `to` (up to 62 days apart), `mine` | `{ tasks, projects, truncated }`         |
-| `GET /api/search`                        | `q`                                        | `{ projects, tasks }`, at most 6 of each |
+| Endpoint                                 | Query                                                                                                                                                          | Result                                                                      |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `GET /api/analytics/overview`            | `teamId` (optional)                                                                                                                                            | `{ analytics }`                                                             |
+| `GET /api/analytics/projects/:projectId` |                                                                                                                                                                | `{ analytics }`                                                             |
+| `GET /api/calendar`                      | `from`, `to` (up to 62 days apart), `mine`                                                                                                                     | `{ tasks, projects, truncated }`                                            |
+| `GET /api/search`                        | `q`                                                                                                                                                            | `{ projects, tasks }`, at most 6 of each                                    |
+| `GET /api/search/tasks`                  | `q`, `teamId`, `projectId`, `assigneeId` (or `unassigned`), `status`, `priority`, `open`, `dueFrom`, `dueTo`, `noDueDate`, `sort`, `order`, `page`, `pageSize` | `{ tasks, page, pageSize, total }`. `q` also covers comments and file names |
+| `GET /api/search/options`                |                                                                                                                                                                | `{ teams, projects, people }` to filter by                                  |
 
 `analytics` contains `totals`, `byStatus`, `byPriority`, `members`, `unassigned`, `weeks` (the last 8, starting on Mondays) and `projects`. The calendar returns at most 1000 tasks and sets `truncated` when there are more.

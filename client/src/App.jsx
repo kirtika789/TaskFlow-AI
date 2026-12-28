@@ -17,6 +17,7 @@ const MyTasks = lazy(() => import('./pages/MyTasks.jsx'));
 const Notifications = lazy(() => import('./pages/Notifications.jsx'));
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail.jsx'));
 const Projects = lazy(() => import('./pages/Projects.jsx'));
+const Search = lazy(() => import('./pages/Search.jsx'));
 const Settings = lazy(() => import('./pages/Settings.jsx'));
 const TeamDetail = lazy(() => import('./pages/TeamDetail.jsx'));
 const Teams = lazy(() => import('./pages/Teams.jsx'));
@@ -41,6 +42,7 @@ export default function App() {
           <Route path="/analytics" element={<Analytics />} />
           <Route path="/assistant" element={<Assistant />} />
           <Route path="/notifications" element={<Notifications />} />
+          <Route path="/search" element={<Search />} />
           <Route path="/teams" element={<Teams />} />
           <Route path="/teams/:teamId" element={<TeamDetail />} />
           <Route path="/settings" element={<Settings />} />

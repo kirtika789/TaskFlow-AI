@@ -7,6 +7,9 @@ export function localToday() {
   return toDay(new Date(now.getTime() - now.getTimezoneOffset() * 60_000));
 }
 
+export const addDays = (day, count) =>
+  toDay(new Date(new Date(`${day}T00:00:00Z`).getTime() + count * DAY_MS));
+
 export const isMonth = (value) => /^\d{4}-(0[1-9]|1[0-2])$/.test(value ?? '');
 
 export function shiftMonth(month, offset) {
