@@ -1,25 +1,48 @@
 import { useState } from 'react';
+import { downloadCsv } from '../../lib/csv.js';
 import Card from '../ui/Card.jsx';
+
+const actionClass = 'h-8 rounded-lg px-2 text-xs font-medium text-brand hover:bg-canvas';
+
+export function DownloadLink({ title, columns, rows }) {
+  return (
+    <button
+      type="button"
+      onClick={() => downloadCsv(title, columns, rows)}
+      aria-label={`Download ${title.toLowerCase()} as CSV`}
+      className={actionClass}
+    >
+      Download CSV
+    </button>
+  );
+}
 
 /** A chart that can be switched to a table with the same numbers. The first cell names the row. */
 export default function ChartCard({ title, subtitle, columns, rows, className = '', children }) {
   const [asTable, setAsTable] = useState(false);
   return (
     <Card className={`flex min-w-0 flex-col p-5 ${className}`}>
-      <div className="mb-4 flex items-start justify-between gap-4">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-1 sm:flex-nowrap">
         <div>
           <h2 className="font-semibold">{title}</h2>
           {subtitle && <p className="mt-0.5 text-sm text-muted">{subtitle}</p>}
         </div>
         {rows.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setAsTable(!asTable)}
-            aria-label={`Show ${title.toLowerCase()} as a ${asTable ? 'chart' : 'table'}`}
-            className="h-8 shrink-0 rounded-lg px-2 text-xs font-medium text-brand hover:bg-canvas"
-          >
-            {asTable ? 'Show chart' : 'Show table'}
-          </button>
+          <div className="flex shrink-0">
+            <button
+              type="button"
+              onClick={() => setAsTable(!asTable)}
+              aria-label={`Show ${title.toLowerCase()} as a ${asTable ? 'chart' : 'table'}`}
+              className={actionClass}
+            >
+              {asTable ? 'Show chart' : 'Show table'}
+            </button>
+            <DownloadLink
+              title={title}
+              columns={columns}
+              rows={rows.map(([, ...cells]) => cells)}
+            />
+          </div>
         )}
       </div>
       {asTable ? (

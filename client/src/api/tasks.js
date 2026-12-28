@@ -6,6 +6,15 @@ export const fetchProjectTasks = (projectId) =>
   api.get(`/projects/${projectId}/tasks`).then(pick('tasks'));
 export const fetchMyTasks = (params) =>
   api.get('/tasks', { params }).then((response) => response.data.data);
+/** Every page of the same search, for exports. */
+export async function fetchAllMyTasks(params) {
+  const tasks = [];
+  for (let page = 1; ; page += 1) {
+    const result = await fetchMyTasks({ ...params, page, pageSize: 100 });
+    tasks.push(...result.tasks);
+    if (result.tasks.length === 0 || page * 100 >= result.total) return tasks;
+  }
+}
 export const createTask = (projectId, input) =>
   api.post(`/projects/${projectId}/tasks`, input).then(pick('task'));
 export const fetchTask = (id) => api.get(`/tasks/${id}`).then(pick('task'));

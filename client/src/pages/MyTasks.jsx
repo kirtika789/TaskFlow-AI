@@ -1,7 +1,8 @@
 import { ListChecks } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router';
-import { fetchMyTasks } from '../api/tasks.js';
+import { fetchAllMyTasks, fetchMyTasks } from '../api/tasks.js';
+import ExportTasks from '../components/tasks/ExportTasks.jsx';
 import TaskFilters from '../components/tasks/TaskFilters.jsx';
 import TaskList from '../components/tasks/TaskList.jsx';
 import PageHeader from '../components/ui/PageHeader.jsx';
@@ -29,19 +30,20 @@ export default function MyTasks() {
   const q = useDebounced(query.q.trim());
   const { status, priority, sort, showDone, page } = query;
 
+  const search = useMemo(
+    () => ({
+      q: q || undefined,
+      status: status || undefined,
+      priority: priority || undefined,
+      // Choosing "Done" in the filter should show done tasks whatever the checkbox says.
+      open: showDone || status === 'DONE' ? undefined : true,
+      ...SORTS[sort],
+    }),
+    [q, status, priority, sort, showDone],
+  );
   const load = useCallback(
-    () =>
-      fetchMyTasks({
-        q: q || undefined,
-        status: status || undefined,
-        priority: priority || undefined,
-        // Choosing "Done" in the filter should show done tasks whatever the checkbox says.
-        open: showDone || status === 'DONE' ? undefined : true,
-        ...SORTS[sort],
-        page,
-        pageSize: PAGE_SIZE,
-      }),
-    [q, status, priority, sort, showDone, page],
+    () => fetchMyTasks({ ...search, page, pageSize: PAGE_SIZE }),
+    [search, page],
   );
   const { loading, data, error, reload, refresh } = useAsync(load);
   useWorkChanges(refresh);
@@ -71,6 +73,11 @@ export default function MyTasks() {
           />
           Show done
         </label>
+        <ExportTasks
+          name="My tasks"
+          getTasks={() => fetchAllMyTasks(search)}
+          disabled={!data?.total}
+        />
       </TaskFilters>
 
       {loading && <Loading />}

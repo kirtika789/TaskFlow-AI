@@ -16,9 +16,21 @@ $env:DATABASE_URL = "<your TEST_DATABASE_URL>"; npm run db:deploy; Remove-Item E
 
 Start Redis first: the cache tests need it, and the shared rate-limit test is skipped without it.
 
+## Results: CSV export (28 December 2026)
+
+Files were downloaded in Edge from a production build on a local computer and read back with a separate program (Python). All checks passed. There is no automated test for the export.
+
+| Checked                                                                     | Result                            |
+| --------------------------------------------------------------------------- | --------------------------------- |
+| Hindi text, commas, quotes and line breaks                                  | Unchanged after reading back      |
+| A task title that is a spreadsheet formula                                  | Saved as plain text               |
+| 106 tasks from the board, 105 open tasks from My Tasks (more than one page) | All rows present                  |
+| Filters, no matching tasks, and a failed request                            | Filtered; button off; error shown |
+| Phone width (375 px)                                                        | Nothing scrolls sideways          |
+
 ## Results: live overview pages (28 December 2026)
 
-166 of 166 automated tests passed. A production build then ran on a local computer without Redis, with two people signed in, and all 8 checks passed in Edge.
+166 of 166 automated tests passed. A production build then ran on a local computer without Redis, with two people signed in, and all 8 checks passed in Edge. After deployment, Calendar and Analytics on the live site updated in about 0.5 seconds in Edge, Chrome and Firefox.
 
 | Checked                                                                                      | Result                  |
 | -------------------------------------------------------------------------------------------- | ----------------------- |

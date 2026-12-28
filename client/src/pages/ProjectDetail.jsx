@@ -8,6 +8,7 @@ import ProjectActivity from '../components/projects/ProjectActivity.jsx';
 import ProjectPeople from '../components/projects/ProjectPeople.jsx';
 import ProjectSettings from '../components/projects/ProjectSettings.jsx';
 import Board from '../components/tasks/Board.jsx';
+import ExportTasks from '../components/tasks/ExportTasks.jsx';
 import NewTaskDialog from '../components/tasks/NewTaskDialog.jsx';
 import TaskDialog from '../components/tasks/TaskDialog.jsx';
 import TaskFilters from '../components/tasks/TaskFilters.jsx';
@@ -20,6 +21,7 @@ import { LoadError, Loading } from '../components/ui/States.jsx';
 import { useAsync } from '../hooks/useAsync.js';
 import { useAuth } from '../hooks/useAuth.js';
 import { useProjectRoom } from '../hooks/useLive.js';
+import { inBoardOrder } from '../lib/csv.js';
 import { matchesFilters, NO_FILTERS, PROJECT_STATUSES, sortTasks } from '../lib/work.js';
 
 const VIEWS = {
@@ -154,6 +156,11 @@ function ProjectView({ projectId }) {
               <option value="oldest">Oldest first</option>
             </select>
           )}
+          <ExportTasks
+            name={`${project.name} tasks`}
+            getTasks={() => (view === 'list' ? sortTasks(visible, sort) : inBoardOrder(visible))}
+            disabled={visible.length === 0}
+          />
         </TaskFilters>
       )}
       <Alert className="mb-4">{moveError}</Alert>

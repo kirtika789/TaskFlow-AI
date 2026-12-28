@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router';
 import { fetchAnalytics } from '../api/insights.js';
 import { fetchProjects } from '../api/projects.js';
 import { fetchTeams } from '../api/teams.js';
+import { DownloadLink } from '../components/charts/ChartCard.jsx';
 import CountChart from '../components/charts/CountChart.jsx';
 import MembersChart from '../components/charts/MembersChart.jsx';
 import TrendChart from '../components/charts/TrendChart.jsx';
@@ -96,9 +97,23 @@ function Report({ analytics }) {
       )}
 
       <section aria-labelledby="progress-heading">
-        <h2 id="progress-heading" className="mb-3 font-semibold">
-          Project progress
-        </h2>
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <h2 id="progress-heading" className="font-semibold">
+            Project progress
+          </h2>
+          <DownloadLink
+            title="Project progress"
+            columns={['Project', 'Status', 'Due date', 'Tasks', 'Completed', 'Progress %']}
+            rows={projects.map((project) => [
+              project.name,
+              PROJECT_STATUSES[project.status].label,
+              project.dueDate,
+              project.taskCount,
+              project.doneCount,
+              project.progress,
+            ])}
+          />
+        </div>
         <Card as="ul" className="divide-y divide-line overflow-hidden">
           {projects.map((project) => (
             <li

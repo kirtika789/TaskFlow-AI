@@ -28,6 +28,7 @@ Read this first in every session, then check `git status` and open only the file
 - **Analytics:** totals, weekly trend, status, priority, people and project progress; filter by team or project
 - **Password fields:** `PasswordField` has a show and hide button; use it for every password
 - **Themes:** Light and Dark Emerald, saved per browser (`client/src/lib/theme.js`)
+- **CSV export:** tasks from a project or My Tasks with the current filters, and every Analytics table (`client/src/lib/csv.js`). Files are made in the browser from data the person already has
 - **Calendar and search:** month view of deadlines; search with Ctrl+K
 - **Deployment files:** `render.yaml`, `vercel.json`, `/api/health/live`, `TRUST_PROXY_HOPS`
 - **API:** all endpoints are listed in `docs/API_DOCUMENTATION.md`
@@ -50,12 +51,11 @@ Key files: `server/src/realtime.js` (sockets and rooms), `server/src/services/ev
 
 ## D. Next tasks
 
-Version 2. The live overview pages are done.
+Version 2. The live overview pages and CSV export are done.
 
-1. CSV export
-2. Task dependencies, then a Gantt chart (ask first: needs a database change)
-3. File attachments and a time zone per person (ask first: database change, and a storage service)
-4. Password reset, email verification and invitations by email: **postponed by the user on 28 December 2026**, who also declined the database change for it. Render's free plan blocks SMTP, so this needs an email API. Without an own domain, Brevo (300 a day) can reach anyone but shows its own sender address
+1. Task dependencies, then a Gantt chart (ask first: needs a database change)
+2. File attachments and a time zone per person (ask first: database change, and a storage service)
+3. Password reset, email verification and invitations by email: **postponed by the user on 28 December 2026**, who also declined the database change for it. Render's free plan blocks SMTP, so this needs an email API. Without an own domain, Brevo (300 a day) can reach anyone but shows its own sender address
 
 ## E. Technical decisions
 
@@ -106,7 +106,7 @@ Version 2. The live overview pages are done.
 - **Branch:** `main`. Run `git log -1` for the latest commit
 - **Commit identity:** Kirtika
 - **Remote:** `origin`, https://github.com/kirtika789/TaskFlow-AI (private)
-- **Last push:** online deployment. Run `git status -sb` to see unpushed commits
+- **Last push:** live overview pages, checked online. Run `git status -sb` to see unpushed commits
 
 ## H. Deployment
 
